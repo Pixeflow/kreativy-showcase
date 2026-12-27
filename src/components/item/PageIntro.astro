@@ -1,0 +1,119 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { slotContent } from "@/utils/slots.ts";
+
+type Props = HTMLAttributes<"div"> & {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** Small label above the text. */
+  eyebrow?: string;
+  /** Label link. */
+  eyebrowHref?: string;
+  /** Body text. */
+  text: string;
+  /** Text size. Defaults to `main`. */
+  textSize?: "main" | "large";
+};
+
+const {
+  render = true,
+  eyebrow,
+  eyebrowHref,
+  text,
+  textSize = "main",
+  class: className,
+  ...rest
+} = Astro.props;
+
+const action = await slotContent(Astro.slots);
+---
+
+{render && (
+  <div class:list={["page-intro_wrap", textSize, className]} {...rest}>
+    {action && (
+      <div class="page-intro_action text-style-main">
+        <Fragment set:html={action} />
+      </div>
+    )}
+    <div class="page-intro_content">
+      {eyebrow && (
+        <p class="page-intro_eyebrow text-style-main">
+          {eyebrowHref ? (
+            <a class="link-underline" href={eyebrowHref}>
+              {eyebrow}
+            </a>
+          ) : (
+            eyebrow
+          )}
+        </p>
+      )}
+      <p class:list={["page-intro_text", `text-style-${textSize}`]}>{text}</p>
+    </div>
+  </div>
+)}
+
+<style is:global>
+  @layer components {
+    .page-intro_wrap {
+      --_gap: 2.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_gap);
+      width: 100%;
+
+      &.large {
+        flex-direction: column-reverse;
+      }
+      @media (width >= 64rem) {
+        &,
+        &.large {
+          flex-direction: row;
+        }
+        align-items: end;
+        justify-content: space-between;
+      }
+    }
+
+    .page-intro_action {
+      .large > & {
+        display: grid;
+      }
+      font-weight: var(--primary-medium);
+      text-box: normal;
+    }
+
+    .page-intro_content {
+      --_content-gap: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_content-gap);
+
+      @media (width >= 64rem) {
+        --_content-gap: 2rem;
+        width: 26.625rem;
+        margin-inline-start: auto;
+
+        .large > & {
+          width: 37.875rem;
+        }
+      }
+    }
+
+    .page-intro_eyebrow,
+    .page-intro_text {
+      text-box: normal;
+    }
+
+    .page-intro_eyebrow {
+      @media (width >= 64rem) {
+        text-align: end;
+      }
+    }
+
+    .page-intro_text {
+      .large > * > & {
+        color: var(--text-2);
+      }
+    }
+  }
+</style>

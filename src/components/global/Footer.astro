@@ -1,0 +1,521 @@
+---
+import arrow from "@/assets/icons/arrow-up-right.svg";
+import Button from "@/components/Button.astro";
+import Form from "@/components/form/Form.astro";
+import Icon from "@/components/media/Icon.astro";
+import {
+  CONTACT_EMAIL,
+  NAV_LINKS,
+  NEWSLETTER_ENDPOINT,
+  SOCIAL_LINKS,
+} from "@/consts.ts";
+import { getI18n } from "@/i18n/index.ts";
+
+interface Props {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** Heading text. */
+  heading?: string;
+  /** Contact link label. */
+  buttonLabel?: string;
+  /** Contact link URL. */
+  buttonHref?: string;
+}
+
+const { t, path } = getI18n(Astro.currentLocale);
+const {
+  render = true,
+  heading = t(
+    "Let’s talk today, and turn your ideas into digital masterpieces.",
+  ),
+  buttonLabel = t("GET IN TOUCH"),
+  buttonHref = path("/contact"),
+} = Astro.props;
+
+/* The footer reads down its two columns, in its own order. */
+const columns = [
+  ["About", "Projects", "Services"],
+  ["Contact", "Insights", "Careers"],
+].map((labels) =>
+  labels.flatMap((label) => NAV_LINKS.filter((link) => link.label === label)),
+);
+---
+
+{render && (
+  <footer class="footer_wrap theme-dark">
+    <div class="footer_inner">
+      <div class="footer_top">
+        <h2 class="footer_title text-style-h2">{heading}</h2>
+        <a class="footer_contact" href={buttonHref}>
+          <span class="footer_circle">
+            <span class="footer_label text-style-main">{buttonLabel}</span>
+          </span>
+          <span class="footer_arrow" aria-hidden="true">
+            <Icon class="footer_icon" src={arrow} />
+          </span>
+        </a>
+        <div class="footer_button">
+          <Button href={buttonHref} size="medium" class="width-full">
+            {buttonLabel}
+          </Button>
+        </div>
+      </div>
+      <div class="footer_layout">
+        <div class="footer_newsletter">
+          <h3 class="footer_heading text-style-xlarge">{t("Stay connected w/ us.")}</h3>
+          <Form
+            name="newsletter"
+            action={NEWSLETTER_ENDPOINT || undefined}
+            successMessage={
+              NEWSLETTER_ENDPOINT
+                ? t("Thanks, you are on the list.")
+                : t("Newsletter sign-ups open soon.")
+            }
+          >
+            <div class="footer_form">
+              <input
+                class="footer_input text-style-main"
+                type="email"
+                name="email"
+                placeholder={t("Your email")}
+                aria-label={t("Your email")}
+                autocomplete="email"
+                required
+              />
+              <Button element="button" type="submit" emphasis="secondary">
+                {t("SUBSCRIBE")}
+              </Button>
+            </div>
+          </Form>
+        </div>
+        <ul class="footer_social text-style-main">
+          {SOCIAL_LINKS.map(({ label, href }) => (
+            <li>
+              <a class="footer_link link-underline" href={href}>
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <div class="footer_details">
+          <a
+            class="footer_email link-underline text-style-xlarge"
+            href={`mailto:${CONTACT_EMAIL}`}
+          >
+            {CONTACT_EMAIL}
+          </a>
+          <nav class="footer_nav text-style-main" aria-label={t("Footer")}>
+            {columns.map((links) => (
+              <ul class="footer_list">
+                {links.map(({ label, href }) => (
+                  <li>
+                    <a class="footer_link link-underline" href={path(href)}>
+                      {t(label)}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ))}
+          </nav>
+        </div>
+        <p class="footer_credit text-style-main">
+          ©{t("Designed by")} <a class="footer_link link-underline always" href="https://webflow.com/templates/designers/pixeflow"
+            >Pixeflow</a
+          >. {t("Powered by")} <a class="footer_link link-underline always" href="https://webflow.com"
+            >Webflow</a
+          > | <a class="footer_link link-underline always" href="#"
+            >{t("Privacy Policy")}</a
+          >
+        </p>
+      </div>
+    </div>
+  </footer>
+)}
+
+<script>
+  import { gsap, MOTION, MOTION_POINTER, SplitText } from "@/utils/motion.ts";
+
+  const REACH = 2;
+  const PULL = 0.5;
+
+  for (const footer of document.querySelectorAll<HTMLElement>(".footer_wrap")) {
+    const title = footer.querySelector<HTMLElement>(".footer_title");
+    const contact = footer.querySelector<HTMLElement>(".footer_contact");
+    const circle = footer.querySelector<HTMLElement>(".footer_circle");
+    const arrow = footer.querySelector<HTMLElement>(".footer_arrow");
+    if (!title || !contact || !circle || !arrow) continue;
+
+    const media = gsap.matchMedia();
+
+    media.add(MOTION, (context) => {
+      let live = true;
+      let split: SplitText | undefined;
+
+      void document.fonts.ready.then(() => {
+        if (!live) return;
+        context.add(() => {
+          split = new SplitText(title, {
+            type: "lines",
+            mask: "lines",
+            linesClass: "footer_line",
+            aria: "none",
+          });
+          gsap
+            .timeline({
+              defaults: { ease: "expo.out" },
+              scrollTrigger: { trigger: title, start: "top 80%", once: true },
+              onComplete: () => split?.revert(),
+            })
+            .from(split.lines, { yPercent: 130, duration: 1.4, stagger: 0.1 })
+            .from(
+              contact,
+              { scale: 0, duration: 1.2, clearProps: "scale" },
+              0.4,
+            );
+        });
+      });
+
+      return () => {
+        live = false;
+        split?.revert();
+      };
+    });
+
+    /* The circle leans toward a nearby pointer. Once the pointer is on it, the
+       arrow takes over as the cursor, and never leaves the circle. */
+    media.add(MOTION_POINTER, () => {
+      contact.classList.add("magnetic");
+      const slow = { duration: 0.8, ease: "power3" };
+      const fast = { duration: 0.35, ease: "power3" };
+      const circleX = gsap.quickTo(circle, "x", slow);
+      const circleY = gsap.quickTo(circle, "y", slow);
+      const arrowX = gsap.quickTo(arrow, "x", fast);
+      const arrowY = gsap.quickTo(arrow, "y", fast);
+      let pointer: { x: number; y: number } | undefined;
+
+      const rest = () => {
+        circleX(0);
+        circleY(0);
+        arrowX(0);
+        arrowY(0);
+      };
+
+      const update = () => {
+        if (!pointer) return;
+        const area = contact.getBoundingClientRect();
+        const radius = contact.offsetWidth / 2;
+        const x = pointer.x - area.left - area.width / 2;
+        const y = pointer.y - area.top - area.height / 2;
+        const distance = Math.hypot(x, y);
+        const reach = radius * REACH;
+        if (distance > reach) {
+          rest();
+          return;
+        }
+
+        const pull = PULL * (1 - distance / reach);
+        const leanX = x * pull;
+        const leanY = y * pull;
+        circleX(leanX);
+        circleY(leanY);
+
+        const insideX = x - Number(gsap.getProperty(circle, "x"));
+        const insideY = y - Number(gsap.getProperty(circle, "y"));
+        if (Math.hypot(insideX, insideY) > radius) {
+          arrowX(leanX);
+          arrowY(leanY);
+          return;
+        }
+        const half = arrow.offsetWidth / 2;
+        const fromX = x - leanX;
+        const fromY = y - leanY;
+        const limit = Math.min(
+          1,
+          (radius - half) / Math.max(Math.hypot(fromX, fromY), 1),
+        );
+        arrowX(radius + leanX + fromX * limit - half - arrow.offsetLeft);
+        arrowY(radius + leanY + fromY * limit - half - arrow.offsetTop);
+      };
+
+      const onMove = (event: PointerEvent) => {
+        pointer = { x: event.clientX, y: event.clientY };
+        update();
+      };
+      const onLeave = () => {
+        pointer = undefined;
+        rest();
+      };
+
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("scroll", update, { passive: true });
+      document.documentElement.addEventListener("pointerleave", onLeave);
+      return () => {
+        contact.classList.remove("magnetic");
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("scroll", update);
+        document.documentElement.removeEventListener("pointerleave", onLeave);
+      };
+    });
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    .footer_wrap {
+      --_padding: 3rem;
+      display: flex;
+      justify-content: center;
+      padding-block: var(--_padding);
+      padding-inline: var(--site-margin);
+      background-color: var(--background);
+      color: var(--text);
+    }
+
+    .footer_inner {
+      --_gap: 4.5rem;
+      container-type: inline-size;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_gap);
+      width: 100%;
+      max-width: var(--max-width-main);
+
+      @media (width >= 64rem) {
+        --_gap: 7.5rem;
+      }
+    }
+
+    .footer_top {
+      --_top-gap: 2.5rem;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_top-gap);
+    }
+
+    /* Sized so the longest word always fits its line on a phone. */
+    .footer_title {
+      max-width: 7.9em;
+      font-size: min(var(--h2), 15.2cqi);
+      text-box: normal;
+      text-wrap: wrap;
+    }
+
+    /* Room for descenders inside the line masks. */
+    .footer_line-mask {
+      padding-bottom: 0.2em;
+      margin-bottom: -0.2em;
+    }
+
+    .footer_contact {
+      --_size: min(15.625rem, 18.6cqi);
+      display: none;
+      position: absolute;
+      inset-inline-end: 0;
+      bottom: 0;
+      width: var(--_size);
+      height: var(--_size);
+      color: var(--background);
+      border-radius: var(--radius-round);
+      text-decoration: none;
+
+      &:focus-visible {
+        outline: var(--focus-width) solid var(--text);
+        outline-offset: var(--focus-offset);
+      }
+      &.magnetic {
+        pointer-events: none;
+      }
+      @media (width >= 64rem) {
+        display: block;
+      }
+    }
+
+    .footer_circle {
+      display: grid;
+      place-items: center;
+      width: 100%;
+      height: 100%;
+      background-color: var(--text);
+      border-radius: inherit;
+
+      .magnetic > & {
+        pointer-events: auto;
+        cursor: none;
+      }
+    }
+
+    .footer_label {
+      max-width: 6em;
+      font-weight: var(--primary-semibold);
+      letter-spacing: 0;
+      text-align: center;
+      text-box: normal;
+    }
+
+    .footer_arrow {
+      position: absolute;
+      top: 61.6%;
+      left: 55.2%;
+      display: grid;
+      place-items: center;
+      width: 28.8%;
+      height: 28.8%;
+      background-color: var(--background);
+      color: var(--text);
+      border-radius: var(--radius-round);
+      pointer-events: none;
+    }
+
+    .footer_arrow .footer_icon {
+      --_size: 2rem;
+    }
+
+    .footer_button {
+      @media (width >= 64rem) {
+        display: none;
+      }
+    }
+
+    .footer_layout {
+      --_row-gap: 3.5rem;
+      display: grid;
+      gap: var(--_row-gap);
+
+      @media (width >= 64rem) {
+        --_row-gap: 10rem;
+        --_line-gap: 7.5rem;
+        grid-template-columns: auto auto;
+        justify-content: space-between;
+        padding-top: var(--_line-gap);
+        border-top: var(--border-width) solid var(--text);
+      }
+    }
+
+    .footer_newsletter {
+      --_newsletter-gap: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_newsletter-gap);
+
+      @media (width >= 64rem) {
+        --_newsletter-gap: 3.625rem;
+        width: 28.8125rem;
+      }
+    }
+
+    .footer_heading,
+    .footer_email,
+    .footer_social,
+    .footer_nav,
+    .footer_credit {
+      text-box: normal;
+    }
+
+    .footer_form {
+      --_form-gap: 1.5rem;
+      --_form-padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_form-gap);
+
+      @media (width >= 48rem) {
+        --_form-gap: 0.5rem;
+        flex-direction: row;
+        align-items: center;
+        padding-block: var(--_form-padding);
+        border-bottom: var(--border-width) solid var(--text);
+
+        &:has(.footer_input:focus-visible) {
+          outline: var(--focus-width) solid var(--text);
+          outline-offset: var(--focus-offset);
+        }
+      }
+    }
+
+    .footer_input {
+      --_input-padding: 1rem;
+      flex: 1;
+      min-width: 0;
+      padding: var(--_input-padding) 0;
+      background-color: transparent;
+      border: 0;
+      border-bottom: var(--border-width) solid var(--text);
+      border-radius: 0;
+      color: inherit;
+
+      &::placeholder {
+        color: color-mix(in lab, var(--text) 55%, transparent);
+      }
+      @media (width >= 48rem) {
+        --_input-padding: 0;
+        border-bottom: 0;
+        outline: none;
+      }
+    }
+
+    .footer_social {
+      --_social-gap: 2.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--_social-gap);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+
+      @media (width >= 64rem) {
+        grid-area: 2 / 1;
+        align-self: end;
+      }
+    }
+
+    .footer_details {
+      --_details-gap: 3.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: start;
+      gap: var(--_details-gap);
+
+      @media (width >= 64rem) {
+        grid-area: 1 / 2;
+        align-items: end;
+      }
+    }
+
+    .footer_email {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .footer_nav {
+      --_nav-gap: 5.5rem;
+      display: flex;
+      gap: var(--_nav-gap);
+    }
+
+    .footer_list {
+      --_list-gap: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_list-gap);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .footer_link {
+      color: inherit;
+      font-weight: var(--primary-medium);
+      text-decoration: none;
+    }
+
+    .footer_credit {
+      margin: 0;
+
+      @media (width >= 64rem) {
+        grid-area: 2 / 2;
+        text-align: end;
+      }
+    }
+  }
+</style>

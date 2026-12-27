@@ -1,0 +1,51 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"ul"> & {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** Links in order. */
+  links: { label: string; href: string }[];
+};
+
+const { render = true, links, class: className, ...rest } = Astro.props;
+---
+
+{render && links.length > 0 && (
+  <ul class:list={["tag-links_wrap", "text-style-main", className]} {...rest}>
+    {links.map(({ label, href }) => (
+      <li>
+        <a class="tag-links_link link-underline" href={href}>
+          {label}
+        </a>
+      </li>
+    ))}
+  </ul>
+)}
+
+<style is:global>
+  @layer components {
+    .tag-links_wrap {
+      --_gap: 1rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--_gap);
+      max-width: 45.375rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      font-style: italic;
+      text-box: normal;
+
+      @media (width >= 64rem) {
+        --_gap: 1.5rem 2.5rem;
+        --_offset: 3.5rem;
+        margin-top: var(--_offset);
+      }
+    }
+
+    .tag-links_link {
+      color: color-mix(in lab, var(--text) 65%, var(--background));
+    }
+  }
+</style>

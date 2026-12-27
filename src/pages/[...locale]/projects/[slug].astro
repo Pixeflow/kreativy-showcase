@@ -1,0 +1,131 @@
+---
+import { getCollection } from "astro:content";
+import type { InferGetStaticPropsType } from "astro";
+import Layout from "@/layouts/BaseLayout.astro";
+import Button from "@/components/Button.astro";
+import PageHero from "@/components/section/PageHero.astro";
+import PageIntro from "@/components/item/PageIntro.astro";
+import ImageGrid from "@/components/section/ImageGrid.astro";
+import Details from "@/components/section/Details.astro";
+import DetailRow from "@/components/item/DetailRow.astro";
+import Credit from "@/components/item/Credit.astro";
+import Process from "@/components/section/Process.astro";
+import ProcessStep from "@/components/item/ProcessStep.astro";
+import Timeline from "@/components/section/Timeline.astro";
+import Figure from "@/components/item/Figure.astro";
+import Quote from "@/components/section/Quote.astro";
+import ProjectList from "@/components/section/ProjectList.astro";
+import ProjectRow from "@/components/item/ProjectRow.astro";
+import { getProject, getProjects } from "@/utils/content.ts";
+import { getI18n, localePaths } from "@/i18n/index.ts";
+
+export async function getStaticPaths() {
+  const entries = await getCollection("projects");
+  return localePaths(
+    entries.map(({ id }) => ({ params: { slug: id }, props: { id } })),
+  );
+}
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+
+const { locale, t, path } = getI18n(Astro.currentLocale);
+const { id: current } = Astro.props;
+const { project, testimonial } = await getProject(current, locale);
+const next = (await getProjects(locale))
+  .filter(({ id }) => id !== current)
+  .slice(0, 3);
+---
+
+<Layout
+  title={project.title}
+  description={project.description ?? project.text}
+>
+  <!-- hero -->
+  <PageHero heading={project.headline ?? project.title} wide>
+    <PageIntro
+      eyebrow={`${t("OUR PROJECTS")}/ ${project.title.toUpperCase()}`}
+      eyebrowHref={path("/projects")}
+      text={project.intro ?? project.text}
+    >
+      {project.website && (
+        <a class="link-underline always" href={project.website}>
+          {t("VISIT WEBSITE")}
+        </a>
+      )}
+    </PageIntro>
+  </PageHero>
+  <!-- cover -->
+  <ImageGrid
+    priority
+    images={project.hero ? [{ ...project.hero, wide: true }] : []}
+  />
+  <!-- overview -->
+  <Details id="overview">
+    {project.overview && (
+      <DetailRow heading={t("Overview")} text={project.overview} />
+    )}
+    {project.client && (
+      <DetailRow heading={t("About the Client")} text={project.client} />
+    )}
+  </Details>
+  <!-- branding images -->
+  <ImageGrid images={project.brandingImages} />
+  <!-- process -->
+  <Process id="process" heading={t("Our Process")}>
+    {project.process.map((step) => (
+      <ProcessStep {...step} />
+    ))}
+  </Process>
+  <!-- process images -->
+  <ImageGrid images={project.processImages} />
+  <!-- credits -->
+  <Details id="timeline">
+    {(project.timeline || project.credits.length > 0) && (
+      <DetailRow heading={t("Timeline")} text={project.timeline}>
+        {project.credits.map((credit) => (
+          <Credit {...credit} />
+        ))}
+      </DetailRow>
+    )}
+  </Details>
+  <!-- timeline -->
+  <Timeline label={t("Project phases")} phases={project.phases} />
+  <!-- evidence -->
+  <Details id="evidence">
+    {project.evidence.length > 0 && (
+      <DetailRow heading={t("Evidence")} variant="far">
+        {project.evidence.map((figure) => (
+          <Figure {...figure} variant="beside" />
+        ))}
+      </DetailRow>
+    )}
+  </Details>
+  <!-- testimonial -->
+  {testimonial && <Quote {...testimonial} />}
+  <!-- product images -->
+  <ImageGrid paddingBottom="small" images={project.productImages}>
+    {project.website && (
+      <Button href={project.website} emphasis="secondary" arrow>
+        {t("VISIT WEBSITE")}
+      </Button>
+    )}
+  </ImageGrid>
+  <!-- other projects -->
+  <ProjectList
+    id="next"
+    theme="light"
+    heading={t("What’s next?")}
+    variant="expand"
+  >
+    {next.map(({ heading, text, tags, image, imageAlt, href }) => (
+      <ProjectRow
+        heading={heading}
+        text={text}
+        tags={tags}
+        image={image}
+        imageAlt={imageAlt}
+        href={href}
+      />
+    ))}
+  </ProjectList>
+</Layout>

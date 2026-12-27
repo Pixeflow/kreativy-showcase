@@ -1,0 +1,46 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import Img from "@/components/media/Img.astro";
+
+type Props = HTMLAttributes<"div"> & {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** Client name, read out in place of the logo. */
+  name: string;
+  /** Square logo image. It is cropped to a circle. Without one, nothing shows. */
+  image?: ImageMetadata;
+};
+
+const { render = true, name, image, class: className, ...rest } = Astro.props;
+---
+
+{render && image && (
+  <div class:list={["client_wrap", className]} {...rest}>
+    <Img
+      src={image}
+      alt={name}
+      variant="constrained"
+      sizes="(width >= 48rem) 11.75rem, 6.25rem"
+      fill
+    />
+  </div>
+)}
+
+<style is:global>
+  @layer components {
+    .client_wrap {
+      --_size: 6.25rem;
+      position: relative;
+      flex: none;
+      width: var(--_size);
+      height: var(--_size);
+      background-color: var(--background-2);
+      border-radius: var(--radius-round);
+      overflow: clip;
+
+      @media (width >= 48rem) {
+        --_size: 11.75rem;
+      }
+    }
+  }
+</style>

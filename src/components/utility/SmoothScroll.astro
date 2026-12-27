@@ -1,0 +1,26 @@
+---
+interface Props {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+}
+
+const { render = true } = Astro.props;
+---
+
+{render && (
+  <script>
+    import Lenis from "lenis";
+    import "lenis/dist/lenis.css";
+    import { gsap, ScrollTrigger } from "@/utils/motion.ts";
+
+    const lenis = new Lenis({
+      anchors: true,
+      allowNestedScroll: true,
+      prevent: (node) => node.nodeName === "DIALOG",
+    });
+
+    lenis.on("scroll", ScrollTrigger.update);
+    gsap.ticker.add((time) => lenis.raf(time * 1000));
+    gsap.ticker.lagSmoothing(0);
+  </script>
+)}

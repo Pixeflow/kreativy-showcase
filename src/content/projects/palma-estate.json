@@ -1,0 +1,25 @@
+{
+  "title": "Palma Estate",
+  "text": "Palma Estate is a Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+  "categories": [
+    "branding-design",
+    "website-design",
+    "app-design",
+    "development"
+  ],
+  "image": "../../assets/images/projects/palma.webp",
+  "imageAlt": "Palma logo over a modern apartment building",
+  "order": 5,
+  "hero": {
+    "image": "../../assets/images/projects/palma.webp",
+    "alt": "Palma logo over a modern apartment building",
+    "fr": {
+      "alt": "Logo Palma sur un immeuble moderne"
+    }
+  },
+  "fr": {
+    "title": "Palma Estate",
+    "text": "Palma Estate est un Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+    "imageAlt": "Logo Palma sur un immeuble moderne"
+  }
+}

@@ -1,0 +1,256 @@
+{
+  "title": "Cryptozy",
+  "text": "Cryptozy is a Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+  "categories": [
+    "branding-design",
+    "website-design",
+    "app-design",
+    "development"
+  ],
+  "image": "../../assets/images/projects/cryptozy.webp",
+  "imageAlt": "Cryptozy website open on a laptop",
+  "cover": "../../assets/images/projects/covers/cryptozy.webp",
+  "coverAlt": "Cryptozy logo on dark blue",
+  "order": 2,
+  "featuredOrder": 1,
+  "description": "How Kreativy designed and built Cryptozy, a crypto wallet and trading platform, from research and prototyping through to development and launch.",
+  "headline": "The next-gen crypto wallet & trading platform.",
+  "intro": "All of your cryptocurrency in one place — from Bitcoin and Ethereum to Litecoin and Ripple.",
+  "hero": {
+    "image": "../../assets/images/projects/cryptozy/cover.webp",
+    "alt": "Cryptozy website on a laptop",
+    "fr": {
+      "alt": "Site de Cryptozy sur un ordinateur portable"
+    }
+  },
+  "overview": "Cryptozy is a cutting-edge web-based crypto trading platform designed to provide users with a seamless and secure experience in the world of cryptocurrency trading. The platform offers real-time market data, advanced trading features, and a user-friendly interface, catering to both novice and experienced traders.",
+  "client": "Teaming up with Quantum Investments Ltd. in Zurich, Switzerland, led by CEO Mr. Alexander Stein, was pivotal. Their insights and feedback were crucial to Cryptozy's success, showcasing a global partnership that fueled our project.",
+  "brandingImages": [
+    {
+      "image": "../../assets/images/projects/cryptozy/logo.webp",
+      "alt": "Cryptozy logo on dark blue",
+      "fr": {
+        "alt": "Logo Cryptozy sur fond bleu foncé"
+      }
+    },
+    {
+      "image": "../../assets/images/projects/cryptozy/cards.webp",
+      "alt": "Three Cryptozy payment cards",
+      "fr": {
+        "alt": "Trois cartes de paiement Cryptozy"
+      }
+    },
+    {
+      "image": "../../assets/images/projects/cryptozy/icon.webp",
+      "alt": "Cryptozy app icon beside its construction grid",
+      "wide": true,
+      "fr": {
+        "alt": "Icône de l’application Cryptozy à côté de sa grille de construction"
+      }
+    }
+  ],
+  "process": [
+    {
+      "heading": "Research and Planning",
+      "text": "Extensive market research was conducted to identify user needs and market trends.",
+      "fr": {
+        "heading": "Recherche et planification",
+        "text": "Une vaste étude de marché a permis d’identifier les besoins des utilisateurs et les tendances."
+      }
+    },
+    {
+      "heading": "Design and Prototyping",
+      "text": "A team of UI/UX designers created wireframes and prototypes for the platform's interface.",
+      "fr": {
+        "heading": "Design et prototypage",
+        "text": "Une équipe de designers UI/UX a créé les wireframes et les prototypes de l’interface."
+      }
+    },
+    {
+      "heading": "Development",
+      "text": "The platform was built using the latest web technologies, ensuring scalability and security.",
+      "fr": {
+        "heading": "Développement",
+        "text": "La plateforme a été développée avec les dernières technologies web, pour garantir évolutivité et sécurité."
+      }
+    },
+    {
+      "heading": "Testing",
+      "text": "Rigorous testing was performed to identify and fix bugs, ensuring a smooth user experience.",
+      "fr": {
+        "heading": "Tests",
+        "text": "Des tests rigoureux ont permis de repérer et de corriger les bugs, pour une expérience fluide."
+      }
+    },
+    {
+      "heading": "Launch",
+      "text": "Cryptozy was officially launched on July 15, 2022, after thorough testing and optimization.",
+      "fr": {
+        "heading": "Mise en ligne",
+        "text": "Cryptozy a été officiellement lancé le 15 juillet 2022, après des tests et une optimisation approfondis."
+      }
+    }
+  ],
+  "processImages": [
+    {
+      "image": "../../assets/images/projects/cryptozy/dashboard.webp",
+      "alt": "Cryptozy trading dashboard",
+      "wide": true,
+      "fr": {
+        "alt": "Tableau de bord de trading Cryptozy"
+      }
+    }
+  ],
+  "timeline": "Working on Cryptozy took us only a few months from start to finish. Isn't it impressive for a startup? Only three months after its inception, the platform had become the fastest-growing SaaS startup in history.",
+  "credits": [
+    {
+      "job": "Project Manager",
+      "name": "Kristin Watson",
+      "fr": {
+        "job": "Chef·fe de projet",
+        "name": "Kristin Watson"
+      }
+    },
+    {
+      "job": "Product Designer",
+      "name": "Courtney Henry",
+      "fr": {
+        "job": "Product designer",
+        "name": "Courtney Henry"
+      }
+    },
+    {
+      "job": "Developer",
+      "name": "Jacob Jones",
+      "fr": {
+        "job": "Développeur·se",
+        "name": "Jacob Jones"
+      }
+    }
+  ],
+  "phases": [
+    {
+      "heading": "Discovery & Research",
+      "duration": "2 Weeks",
+      "text": "We started by learning about crypto trading and figuring out what people need. This helped us plan the cool stuff for Cryptozy.",
+      "bar": "Goals, KPIs, Scoping",
+      "start": 0,
+      "end": 28,
+      "image": "../../assets/images/team/kristin.webp",
+      "fr": {
+        "heading": "Découverte et recherche",
+        "duration": "2 semaines",
+        "text": "Nous avons commencé par étudier le trading crypto et les besoins des utilisateurs. Cela nous a aidés à imaginer les atouts de Cryptozy.",
+        "bar": "Objectifs, KPI, cadrage"
+      }
+    },
+    {
+      "heading": "Design Phase",
+      "duration": "2 Weeks",
+      "text": "After that, we turned those plans into a real thing! We made Cryptozy look good and work super well. It's all about creating a platform that's easy to use and powerful.",
+      "bar": "Design Phase",
+      "start": 26.8,
+      "end": 60.6,
+      "image": "../../assets/images/team/courtney.webp",
+      "fr": {
+        "heading": "Phase de design",
+        "duration": "2 semaines",
+        "text": "Ensuite, nous avons concrétisé ces plans ! Nous avons rendu Cryptozy beau et efficace. L’objectif : une plateforme à la fois simple et puissante.",
+        "bar": "Phase de design"
+      }
+    },
+    {
+      "heading": "Development Phase",
+      "duration": "2 Weeks",
+      "text": "Next, after design is already completed, we’re moving into the development phase to make our idea into the real thing.",
+      "bar": "Development Phase",
+      "start": 48.8,
+      "end": 79.7,
+      "image": "../../assets/images/team/jacob.webp",
+      "fr": {
+        "heading": "Phase de développement",
+        "duration": "2 semaines",
+        "text": "Une fois le design terminé, nous sommes passés au développement pour transformer notre idée en produit réel.",
+        "bar": "Phase de développement"
+      }
+    },
+    {
+      "heading": "Support & Maintenance",
+      "duration": "2 Weeks",
+      "text": "Now that Cryptozy is out there, we're here to help whenever you need it. Whether it's fixing things or making it even better, we're on it. Our goal is to keep Cryptozy running smoothly for you.",
+      "bar": "Launch & Maintenance",
+      "start": 75,
+      "end": 100,
+      "image": "../../assets/images/team/dianne.webp",
+      "fr": {
+        "heading": "Support et maintenance",
+        "duration": "2 semaines",
+        "text": "Maintenant que Cryptozy est en ligne, nous restons là chaque fois que vous en avez besoin, pour corriger ou améliorer. Notre objectif est que Cryptozy fonctionne toujours sans accroc.",
+        "bar": "Lancement et suivi"
+      }
+    }
+  ],
+  "evidence": [
+    {
+      "heading": "$2M",
+      "text": "Total Funding Amount",
+      "fr": {
+        "heading": "2 M$",
+        "text": "Montant total levé"
+      }
+    },
+    {
+      "heading": "2020",
+      "text": "Founded Date",
+      "fr": {
+        "heading": "2020",
+        "text": "Année de création"
+      }
+    },
+    {
+      "heading": "3",
+      "text": "Number of Investors",
+      "fr": {
+        "heading": "3",
+        "text": "Nombre d’investisseurs"
+      }
+    }
+  ],
+  "testimonial": "jacob-mcdany",
+  "productImages": [
+    {
+      "image": "../../assets/images/projects/cryptozy/market.webp",
+      "alt": "Cryptozy market overview page",
+      "wide": true,
+      "fr": {
+        "alt": "Page de vue d’ensemble du marché Cryptozy"
+      }
+    },
+    {
+      "image": "../../assets/images/projects/cryptozy/tablet.webp",
+      "alt": "Cryptozy trading screen on a tablet",
+      "fr": {
+        "alt": "Écran de trading Cryptozy sur une tablette"
+      }
+    },
+    {
+      "image": "../../assets/images/projects/cryptozy/activity.webp",
+      "alt": "Cryptozy buy and recent activity cards",
+      "fr": {
+        "alt": "Cartes d’achat et d’activité récente Cryptozy"
+      }
+    }
+  ],
+  "fr": {
+    "title": "Cryptozy",
+    "text": "Cryptozy est un Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+    "imageAlt": "Site de Cryptozy ouvert sur un ordinateur portable",
+    "coverAlt": "Logo Cryptozy sur fond bleu foncé",
+    "description": "Comment Kreativy a conçu et développé Cryptozy, un portefeuille et une plateforme de trading crypto, de la recherche et du prototypage au développement et au lancement.",
+    "headline": "Le portefeuille crypto et la plateforme de trading nouvelle génération.",
+    "intro": "Toutes vos cryptomonnaies au même endroit, de Bitcoin et Ethereum à Litecoin et Ripple.",
+    "overview": "Cryptozy est une plateforme web de trading crypto de pointe, conçue pour offrir une expérience fluide et sûre. Elle propose des données de marché en temps réel, des fonctions avancées et une interface conviviale, pour les débutants comme pour les traders expérimentés.",
+    "client": "La collaboration avec Quantum Investments Ltd., à Zurich, en Suisse, dirigée par son PDG M. Alexander Stein, a été déterminante. Leurs idées et leurs retours ont été essentiels au succès de Cryptozy, fruit d’un partenariat international qui a porté notre projet.",
+    "timeline": "Le travail sur Cryptozy n’a pris que quelques mois du début à la fin. Impressionnant pour une start-up, non ? Trois mois seulement après sa création, la plateforme était devenue la start-up SaaS à la croissance la plus rapide de l’histoire."
+  }
+}

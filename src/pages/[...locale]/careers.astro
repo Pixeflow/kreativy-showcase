@@ -1,0 +1,113 @@
+---
+import Layout from "@/layouts/BaseLayout.astro";
+import Button from "@/components/Button.astro";
+import PageHero from "@/components/section/PageHero.astro";
+import PageIntro from "@/components/item/PageIntro.astro";
+import Perks from "@/components/section/Perks.astro";
+import Perk from "@/components/item/Perk.astro";
+import PhotoQuote from "@/components/section/PhotoQuote.astro";
+import Details from "@/components/section/Details.astro";
+import DetailRow from "@/components/item/DetailRow.astro";
+import Reason from "@/components/item/Reason.astro";
+import Jobs from "@/components/section/Jobs.astro";
+import Job from "@/components/item/Job.astro";
+import { getJobPosts } from "@/utils/content.ts";
+import team_outdoors from "@/assets/images/team-outdoors.webp";
+import { getI18n, localePaths } from "@/i18n/index.ts";
+
+export const getStaticPaths = () => localePaths();
+
+const { locale, t, path } = getI18n(Astro.currentLocale);
+
+const jobs = await getJobPosts(locale);
+---
+
+<Layout
+  title={t("Careers")}
+  description={t("Join Kreativy. See the perks of working with our design and development team, why people choose us, and every position that is open right now.")}
+>
+  <!-- hero -->
+  <PageHero heading={t("Join as our parts.")}>
+    <PageIntro
+      text={t("Explore exciting opportunities below and become a key player in shaping the future of digital experiences.")}
+      textSize="large"
+    >
+      <Button href="#openings" emphasis="secondary" arrow="down">
+        {t("SEE OUR OPENINGS")}
+      </Button>
+    </PageIntro>
+  </PageHero>
+  <!-- benefits -->
+  <Perks
+    id="benefits"
+    heading={t("Perks of being our team member")}
+    text={t("At Kreativy, we value the versatility of our team members, who contribute to both design and development. Enjoy the following benefits:")}
+  >
+    <Perk
+      heading={t("Competitive Compensation")}
+      text={t("Recognizing the value of your dual expertise with competitive salaries.")}
+    />
+    <Perk
+      heading={t("Comprehensive Health and Wellness")}
+      text={t("Prioritize your well-being with comprehensive health insurance plans.")}
+    />
+    <Perk
+      heading={t("Team Events")}
+      text={t("Enjoy a sense of camaraderie through team-building activities, connecting both our design and development teams.")}
+    />
+    <Perk
+      heading={t("Creative Freedom")}
+      text={t("Express your creativity and contribute unique ideas to projects spanning design and development.")}
+    />
+    <Perk
+      heading={t("Flexible Work Hours")}
+      text={t("Balance work and life with schedules that cater to your needs.")}
+    />
+    <Perk
+      heading={t("Modern Workspace")}
+      text={t("Work in a contemporary office designed to inspire creativity and collaboration across disciplines.")}
+    />
+  </Perks>
+  <!-- team quote -->
+  <PhotoQuote
+    text={t("“It's just an awesome feeling to know that not only have I joined an outstanding global team, but that the people I work with on a daily basis care about what we are building.”")}
+    author={t("Albert Flores, Creative Director")}
+    image={team_outdoors}
+    imageAlt={t("The whole team together in a sunny garden")}
+  />
+  <!-- why choose us -->
+  <Details id="why">
+    <DetailRow heading={t("Why choose us?")} variant="middle">
+      <Reason
+        heading={t("Innovative Work Environment")}
+        text={t("Join a dynamic team where creativity and technology converge to create cutting-edge solutions.")}
+      />
+      <Reason
+        heading={t("Collaborative Culture")}
+        text={t("Work alongside industry experts in both design and development, fostering a culture of cross-disciplinary collaboration.")}
+      />
+      <Reason
+        heading={t("Diverse Opportunities")}
+        text={t("Engage in projects that span design and development, offering a unique chance to broaden your skill set.")}
+      />
+      <Reason
+        heading={t("Professional Growth")}
+        text={t("We invest in your continuous development, providing opportunities for skill enhancement and career advancement in both realms.")}
+      />
+    </DetailRow>
+  </Details>
+  <!-- job list -->
+  <Jobs
+    id="openings"
+    heading={t("Our openings")}
+    text={t("Ready to shape the future with us? Explore our current job opportunities and take the next step in your career.")}
+    linkLabel={t("CONTACT US")}
+    linkHref={path("/contact")}
+    titles={[...new Set(jobs.map(({ heading }) => heading))]}
+    teams={[...new Set(jobs.map(({ team }) => team))]}
+  >
+    {jobs.map((job) => (
+      <Job {...job} />
+    ))}
+  </Jobs>
+</Layout>

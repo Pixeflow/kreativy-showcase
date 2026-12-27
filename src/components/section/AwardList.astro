@@ -1,0 +1,104 @@
+---
+import type { ComponentProps } from "astro/types";
+import Section from "@/components/wrapper/Section.astro";
+import { slotContent } from "@/utils/slots.ts";
+import { getI18n } from "@/i18n/index.ts";
+
+type Props = Pick<ComponentProps<typeof Section>, "render" | "theme" | "id"> & {
+  /** Heading over the names. */
+  heading: string;
+  /** Words added to the heading for screen readers, to tell it from others on the page. */
+  headingNote?: string;
+  /** Heading over the years. */
+  dateLabel?: string;
+};
+
+const { t } = getI18n(Astro.currentLocale);
+const {
+  render = true,
+  theme = "light",
+  heading,
+  headingNote,
+  dateLabel = t("Year"),
+  ...rest
+} = Astro.props;
+
+const content = await slotContent(Astro.slots);
+---
+
+<Section
+  render={render && Boolean(content)}
+  theme={theme}
+  paddingTop="none"
+  {...rest}
+>
+  <div class="award-list_wrap">
+    <div class="award-list_header text-style-xlarge">
+      <h2 class="award-list_title text-style-xlarge">
+        {heading}
+        {headingNote && <span class="sr-only">{headingNote}</span>}
+      </h2>
+      <span aria-hidden="true">{dateLabel}</span>
+    </div>
+    <ul class="award-list_list">
+      <Fragment set:html={content} />
+    </ul>
+  </div>
+</Section>
+
+<script>
+  import { gsap, MOTION, reveal } from "@/utils/motion.ts";
+
+  for (const wrap of document.querySelectorAll<HTMLElement>(
+    ".award-list_wrap",
+  )) {
+    gsap.matchMedia().add(MOTION, () => {
+      reveal(wrap.querySelectorAll(".award-list_header, .award-entry_wrap"));
+    });
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    .award-list_wrap {
+      --_gap: 4.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_gap);
+      width: 100%;
+    }
+
+    .award-list_header {
+      --_header-gap: 1.5rem;
+      --_padding: 2.5rem;
+      display: none;
+      grid-template-columns: 885fr 435fr;
+      gap: var(--_header-gap);
+      padding-top: var(--_padding);
+      border-top: var(--border-width) solid var(--text);
+      text-box: normal;
+
+      @media (width >= 64rem) {
+        display: grid;
+      }
+    }
+
+    .award-list_title {
+      text-box: normal;
+    }
+
+    .award-list_list {
+      --_list-gap: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_list-gap);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+
+      @media (width >= 64rem) {
+        --_list-gap: 2.5rem;
+      }
+    }
+  }
+</style>

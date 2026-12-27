@@ -1,0 +1,112 @@
+---
+import Layout from "@/layouts/BaseLayout.astro";
+import PageHero from "@/components/section/PageHero.astro";
+import TagLinks from "@/components/item/TagLinks.astro";
+import Statement from "@/components/section/Statement.astro";
+import Capabilities from "@/components/section/Capabilities.astro";
+import Capability from "@/components/item/Capability.astro";
+import Services from "@/components/section/Services.astro";
+import Service from "@/components/item/Service.astro";
+import Testimonials from "@/components/section/Testimonials.astro";
+import Testimonial from "@/components/item/Testimonial.astro";
+import Clients from "@/components/section/Clients.astro";
+import Client from "@/components/item/Client.astro";
+import {
+  getCapabilities,
+  getCompanyBrands,
+  getServices,
+  getTestimonials,
+} from "@/utils/content.ts";
+import { getI18n, localePaths } from "@/i18n/index.ts";
+
+export const getStaticPaths = () => localePaths();
+
+const { locale, t } = getI18n(Astro.currentLocale);
+
+const services = await getServices(locale);
+const capabilities = await getCapabilities(locale);
+const testimonials = await getTestimonials(locale);
+const brands = await getCompanyBrands();
+---
+
+<Layout
+  title={t("Services")}
+  description={t("Product design, graphic design, branding, and development from Kreativy. See what each service covers and how our six-step process works.")}
+>
+  <!-- hero -->
+  <PageHero
+    heading={t("Our services.")}
+    text={t("From fintech and healthcare, to e-commerce and e-learning, our dedicated team of UI/ UX design experts, ready for you.")}
+    cursorLabel={t("Scroll")}
+    wide
+  >
+    <TagLinks
+      links={services.map(({ heading, anchor }) => ({
+        label: heading,
+        href: `#${anchor}`,
+      }))}
+    />
+  </PageHero>
+  <!-- about services -->
+  <Statement
+    label={t("Our capabilities")}
+    text={t("We provide smart design solutions that address the root needs of your product, service or mission. By integrating with your team, we solve complex product challenges, while building human-centered user experiences.")}
+  />
+  <!-- services -->
+  <Capabilities id="services">
+    {capabilities.map(({ anchor, heading, text, points }, index) => (
+      <Capability
+        id={anchor}
+        eyebrow={`${String(index + 1).padStart(2, "0")}/`}
+        heading={heading}
+        text={text}
+        points={points}
+      />
+    ))}
+  </Capabilities>
+  <!-- process -->
+  <Services
+    id="process"
+    theme="dark"
+    heading={t("Success simplified:\nOur failproof process")}
+    numbered
+    hoverImages={false}
+  >
+    <Service
+      heading={t("Onboarding")}
+      text={t("Each project kicks off with a well-crafted plan and carefully devised timeline. We take great care in the initial set up, so we can then shift our focus to what really counts for the rest of the project: nurturing your brand.")}
+    />
+    <Service
+      heading={t("Discovery")}
+      text={t("Think of us as your brand therapists. Through collaborative discovery workshops, we take a deep-dive into your challenges, target audience, market dynamics and persona to uncover the core of your business.")}
+    />
+    <Service
+      heading={t("Strategy")}
+      text={t("A successful project is rooted in a compelling brand strategy. We pinpoint the gap in your market, and then develop a brand positioning framework and an engaging roadmap that ignites action.")}
+    />
+    <Service
+      heading={t("Execution")}
+      text={t("Now, it’s time for action. We transform our strategy findings into a physical and digital brand that reflects your values. This can be anything from: logo design, web design, web development, graphic design, and more.")}
+    />
+    <Service
+      heading={t("Hand-off")}
+      text={t("The final product is all yours. With careful organization and a detailed hand-off meeting, we equip our clients to confidently take the reins and successfully manage their project (with our ongoing support, of course).")}
+    />
+    <Service
+      heading={t("Support")}
+      text={t("Our aim extends beyond a smooth hand-off meeting; we aspire to foster a flourishing partnership for decades to come. We offer long-term marketing plans, retainers and maintenance plans so your brand can grow with you.")}
+    />
+  </Services>
+  <!-- testimonials -->
+  <Testimonials id="testimonials" heading={t("Our clients experiences")}>
+    {testimonials.map((testimonial) => (
+      <Testimonial {...testimonial} />
+    ))}
+  </Testimonials>
+  <!-- clients -->
+  <Clients id="clients">
+    {brands.map((brand) => (
+      <Client {...brand} />
+    ))}
+  </Clients>
+</Layout>

@@ -1,0 +1,12 @@
+Copyright (c) 2026 Pixeflow. All rights reserved.
+
+This repository is public so people can read how the site was built. No
+permission is given to copy, change, share, sell or reuse the Kreativy code,
+design or content without written permission from Pixeflow.
+
+Parts of this project come from others and keep their own licenses:
+
+- Lumos for Astro, Copyright (c) 2026 Timothy Ricks, MIT License. See
+  LICENSE-LUMOS. That license still applies to those parts.
+- npm packages, under the license of each package.
+- The Uncut Sans typeface, under its own license.

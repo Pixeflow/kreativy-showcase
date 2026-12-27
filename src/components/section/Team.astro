@@ -1,0 +1,260 @@
+---
+import type { ComponentProps } from "astro/types";
+import Section from "@/components/wrapper/Section.astro";
+import { slotContent } from "@/utils/slots.ts";
+import { getI18n } from "@/i18n/index.ts";
+
+type Props = Pick<ComponentProps<typeof Section>, "render" | "theme" | "id"> & {
+  /** Heading text. */
+  heading: string;
+  /** Body text. */
+  text?: string;
+  /** Text before the page link. */
+  linkText?: string;
+  /** Page link label. */
+  linkLabel?: string;
+  /** Page link URL. */
+  linkHref?: string;
+};
+
+const { t } = getI18n(Astro.currentLocale);
+const {
+  render = true,
+  theme = "light",
+  heading,
+  text,
+  linkText,
+  linkLabel,
+  linkHref = "#",
+  ...rest
+} = Astro.props;
+
+const content = await slotContent(Astro.slots);
+---
+
+<Section
+  render={render && Boolean(content)}
+  theme={theme}
+  containerClass="width-full max-width-full"
+  {...rest}
+>
+  <div class="team_wrap">
+    <div class="team_header">
+      <h2 class="team_title text-style-h3">{heading}</h2>
+      {text && <p class="team_text text-style-large">{text}</p>}
+    </div>
+    <div class="team_stage">
+      <div class="team_viewport" tabindex="0" role="group" aria-label={heading}>
+        <ul class="team_list">
+          <Fragment set:html={content} />
+        </ul>
+      </div>
+      <div class="team_cursor" aria-hidden="true">
+        <div class="team_cursor_inner text-style-small">{t("Drag")}</div>
+      </div>
+    </div>
+    {linkLabel && (
+      <p class="team_footer text-style-large">
+        {linkText}
+        <a class="team_link link-underline always" href={linkHref}>
+          {linkLabel}
+        </a>
+      </p>
+    )}
+  </div>
+</Section>
+
+<script>
+  import {
+    gsap,
+    MOTION,
+    MOTION_POINTER,
+    reveal,
+    trailPointer,
+  } from "@/utils/motion.ts";
+
+  for (const wrap of document.querySelectorAll<HTMLElement>(".team_wrap")) {
+    const stage = wrap.querySelector<HTMLElement>(".team_stage");
+    const viewport = wrap.querySelector<HTMLElement>(".team_viewport");
+    const cursor = wrap.querySelector<HTMLElement>(".team_cursor");
+    if (!stage || !viewport || !cursor) continue;
+
+    viewport.scrollLeft = (viewport.scrollWidth - viewport.clientWidth) / 2;
+
+    let grabbed: { x: number; left: number } | undefined;
+    let speed = 0;
+    let glide: gsap.core.Tween | undefined;
+
+    viewport.addEventListener("pointerdown", (event) => {
+      if (event.pointerType !== "mouse" || event.button !== 0) return;
+      glide?.kill();
+      grabbed = { x: event.clientX, left: viewport.scrollLeft };
+      speed = 0;
+      viewport.setPointerCapture(event.pointerId);
+      wrap.classList.add("dragging");
+    });
+    viewport.addEventListener("pointermove", (event) => {
+      if (!grabbed) return;
+      const left = grabbed.left - (event.clientX - grabbed.x);
+      speed = speed * 0.6 + (left - viewport.scrollLeft) * 0.4;
+      viewport.scrollLeft = left;
+    });
+    const release = () => {
+      if (!grabbed) return;
+      grabbed = undefined;
+      wrap.classList.remove("dragging");
+      if (!window.matchMedia(MOTION).matches) return;
+      glide = gsap.to(viewport, {
+        scrollLeft: viewport.scrollLeft + speed * 18,
+        duration: 1,
+        ease: "power3.out",
+      });
+    };
+    viewport.addEventListener("pointerup", release);
+    viewport.addEventListener("pointercancel", release);
+
+    const media = gsap.matchMedia();
+    media.add(MOTION, () => {
+      reveal(wrap.querySelectorAll(".team_header, .team_footer"));
+      gsap.from(wrap.querySelectorAll(".member_photo"), {
+        scale: 0,
+        duration: 1.2,
+        ease: "expo.out",
+        stagger: { each: 0.06, from: "center" },
+        scrollTrigger: { trigger: stage, start: "top 75%", once: true },
+      });
+      gsap.from(cursor.firstElementChild, {
+        scale: 0,
+        duration: 1.2,
+        delay: 0.6,
+        ease: "expo.out",
+        clearProps: "scale",
+        scrollTrigger: { trigger: stage, start: "top 75%", once: true },
+      });
+    });
+    media.add(MOTION_POINTER, () => {
+      wrap.classList.add("trailing");
+      const stop = trailPointer(stage, cursor);
+      return () => {
+        wrap.classList.remove("trailing");
+        stop();
+      };
+    });
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    .team_wrap {
+      --_inset: max(var(--site-margin), (100vw - var(--max-width-main)) / 2);
+      --_gap: 3.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_gap);
+      width: 100%;
+
+      @media (width >= 64rem) {
+        --_gap: 5rem;
+      }
+    }
+
+    .team_header {
+      --_header-gap: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_header-gap);
+      padding-inline: var(--_inset);
+    }
+
+    .team_title,
+    .team_text,
+    .team_footer {
+      text-box: normal;
+    }
+
+    .team_text {
+      max-width: 28.7em;
+      color: var(--text-2);
+    }
+
+    .team_stage {
+      position: relative;
+      overflow: clip;
+    }
+
+    .team_viewport {
+      overflow-x: auto;
+      scrollbar-width: none;
+      cursor: grab;
+      user-select: none;
+
+      .dragging & {
+        cursor: grabbing;
+      }
+      .trailing & {
+        cursor: none;
+      }
+      &:focus-visible {
+        outline: var(--focus-width) solid var(--text);
+        outline-offset: calc(var(--focus-width) * -1);
+      }
+    }
+
+    .team_list {
+      --_list-gap: 3rem;
+      display: flex;
+      align-items: start;
+      gap: var(--_list-gap);
+      width: max-content;
+      margin: 0;
+      padding: 0;
+      padding-inline: var(--_inset);
+      list-style: none;
+    }
+
+    .team_cursor {
+      display: none;
+
+      @media (width >= 64rem) {
+        --_size: 7.5rem;
+        --_offset: calc(var(--_size) / -2);
+        display: block;
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        z-index: 2;
+        width: var(--_size);
+        margin: var(--_offset) 0 0 var(--_offset);
+        pointer-events: none;
+        transition: scale var(--button-duration) var(--button-ease);
+
+        .dragging & {
+          scale: 0.8;
+        }
+      }
+    }
+
+    .team_cursor_inner {
+      display: grid;
+      place-items: center;
+      aspect-ratio: 1;
+      background-color: var(--text);
+      border-radius: var(--radius-round);
+      color: var(--background);
+    }
+
+    .team_footer {
+      --_footer-gap: 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--_footer-gap);
+      padding-inline: var(--_inset);
+    }
+
+    .team_link {
+      font-size: var(--text-main);
+      font-weight: var(--primary-medium);
+    }
+  }
+</style>

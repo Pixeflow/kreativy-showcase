@@ -1,0 +1,13 @@
+{
+  "title": "Branding",
+  "text": "Elevate your brand identity with ArtistryLab. We understand the importance of a strong brand, and we'll help you establish a unique and unforgettable one.",
+  "image": "../../assets/images/services/branding.webp",
+  "imageAlt": "Orange brand identity book beside a keyboard",
+  "parent": "graphic-design",
+  "order": 3,
+  "fr": {
+    "title": "Image de marque",
+    "text": "Élevez votre identité de marque avec ArtistryLab. Nous savons combien une marque forte compte, et nous vous aiderons à en créer une, unique et inoubliable.",
+    "imageAlt": "Livret d’identité de marque orange à côté d’un clavier"
+  }
+}

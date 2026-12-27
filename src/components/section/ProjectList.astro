@@ -1,0 +1,230 @@
+---
+import type { ComponentProps } from "astro/types";
+import Section from "@/components/wrapper/Section.astro";
+import { slotContent } from "@/utils/slots.ts";
+
+type Props = Pick<ComponentProps<typeof Section>, "render" | "theme" | "id"> & {
+  /** Heading text. */
+  heading: string;
+  /** How images show on hover: under the cursor, or inside the row. Defaults to `float`. */
+  variant?: "float" | "expand";
+};
+
+const {
+  render = true,
+  theme = "dark",
+  heading,
+  variant = "float",
+  ...rest
+} = Astro.props;
+
+const content = await slotContent(Astro.slots);
+---
+
+<Section render={render && Boolean(content)} theme={theme} {...rest}>
+  <div class:list={["project-list_wrap", variant]}>
+    <div class="project-list_float" aria-hidden="true"></div>
+    <div class="project-list_content">
+      <h2 class="project-list_title text-style-h3">{heading}</h2>
+      <div class="project-list_list">
+        <Fragment set:html={content} />
+      </div>
+    </div>
+  </div>
+</Section>
+
+<script>
+  import { gsap, MOTION, reveal } from "@/utils/motion.ts";
+
+  const POINTER = "(hover: hover) and (pointer: fine) and (width >= 64rem)";
+
+  for (const wrap of document.querySelectorAll<HTMLElement>(
+    ".project-list_wrap",
+  )) {
+    const float = wrap.querySelector<HTMLElement>(".project-list_float");
+    const rows = [...wrap.querySelectorAll<HTMLElement>(".project-row_wrap")];
+    if (!float) continue;
+    const media = gsap.matchMedia();
+
+    media.add(MOTION, () => {
+      reveal([...wrap.querySelectorAll(".project-list_title"), ...rows]);
+    });
+
+    if (!wrap.classList.contains("float")) continue;
+
+    media.add(POINTER, () => {
+      const visuals = rows.map((row) =>
+        row.querySelector<HTMLElement>(".project-row_visual"),
+      );
+      for (const visual of visuals) if (visual) float.append(visual);
+      wrap.classList.add("floating");
+
+      const reduced = !window.matchMedia(MOTION).matches;
+      const follow = { duration: 0.8, ease: "power3" };
+      const moveX = gsap.quickTo(float, "x", follow);
+      const moveY = gsap.quickTo(float, "y", follow);
+      let shown = -1;
+
+      const show = (index: number) => {
+        if (index === shown) return;
+        shown = index;
+        visuals.forEach((visual, order) =>
+          visual?.classList.toggle("active", order === index),
+        );
+      };
+      const onMove = (event: PointerEvent) => {
+        const target = event.target;
+        const row =
+          target instanceof Element ? target.closest(".project-row_wrap") : null;
+        const index = rows.findIndex((entry) => entry === row);
+        const area = wrap.getBoundingClientRect();
+        const x = event.clientX - area.left - float.offsetWidth / 2;
+        const y = event.clientY - area.top - float.offsetHeight / 2;
+        if (reduced || (shown < 0 && index >= 0)) {
+          moveX(x, x);
+          moveY(y, y);
+        } else {
+          moveX(x);
+          moveY(y);
+        }
+        show(index);
+      };
+      const onLeave = () => show(-1);
+
+      wrap.addEventListener("pointermove", onMove);
+      wrap.addEventListener("pointerover", onMove);
+      wrap.addEventListener("pointerleave", onLeave);
+      return () => {
+        show(-1);
+        wrap.classList.remove("floating");
+        rows.forEach((row, index) => {
+          const visual = visuals[index];
+          if (visual) row.prepend(visual);
+        });
+        wrap.removeEventListener("pointermove", onMove);
+        wrap.removeEventListener("pointerover", onMove);
+        wrap.removeEventListener("pointerleave", onLeave);
+      };
+    });
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    .project-list_wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    .project-list_content {
+      --_gap: 2.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_gap);
+
+      /* White on black stays white, and flips wherever an image passes. */
+      .floating > & {
+        mix-blend-mode: difference;
+      }
+    }
+
+    .project-list_title {
+      text-box: normal;
+    }
+
+    .project-list_float {
+      display: none;
+
+      .floating > & {
+        display: block;
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 28.3125rem;
+        aspect-ratio: 453 / 300;
+        pointer-events: none;
+      }
+
+      .project-row_visual {
+        position: absolute;
+        inset: 0;
+        clip-path: inset(50%);
+        transition: clip-path var(--button-duration) var(--button-ease);
+
+        &.active {
+          z-index: 1;
+          clip-path: inset(0);
+        }
+      }
+    }
+
+    .float .project-list_list {
+      .project-row_wrap {
+        @media (width >= 64rem) {
+          --_padding: 5rem;
+          transition: opacity var(--button-duration) var(--button-ease);
+        }
+      }
+      &:has(.project-row_wrap:hover) .project-row_wrap:not(:hover) {
+        @media (hover: hover) and (width >= 64rem) {
+          opacity: 0.45;
+        }
+      }
+      .project-row_visual {
+        @media (width >= 64rem) {
+          display: none;
+        }
+      }
+      .project-row_title,
+      .project-row_content {
+        @media (width >= 64rem) {
+          flex: 1;
+        }
+      }
+      .project-row_tag {
+        background-color: color-mix(in lab, var(--text) 15%, transparent);
+      }
+    }
+
+    .expand .project-list_list {
+      .project-row_wrap {
+        @media (width >= 64rem) {
+          --_padding: 3rem;
+        }
+      }
+      .project-row_visual {
+        @media (width >= 64rem) {
+          flex: none;
+          width: 0;
+          height: 0;
+          transition:
+            width var(--button-duration) var(--button-ease),
+            height var(--button-duration) var(--button-ease),
+            margin var(--button-duration) var(--button-ease);
+        }
+      }
+      .project-row_wrap:is(:hover, :focus-within) .project-row_visual {
+        @media (width >= 64rem) {
+          --_visual-end: 2rem;
+          width: 28.3125rem;
+          height: 18.75rem;
+          margin-inline-end: var(--_visual-end);
+        }
+      }
+      .project-row_title {
+        @media (width >= 64rem) {
+          flex: none;
+          width: 23.6875rem;
+        }
+      }
+      .project-row_content {
+        @media (width >= 64rem) {
+          flex: 1;
+        }
+      }
+      .project-row_tag {
+        border-color: color-mix(in lab, var(--text) 65%, var(--background));
+      }
+    }
+  }
+</style>

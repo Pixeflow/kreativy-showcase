@@ -1,0 +1,54 @@
+---
+import { getCollection } from "astro:content";
+import type { InferGetStaticPropsType } from "astro";
+import Layout from "@/layouts/BaseLayout.astro";
+import PageHero from "@/components/section/PageHero.astro";
+import TagLinks from "@/components/item/TagLinks.astro";
+import ProjectList from "@/components/section/ProjectList.astro";
+import ProjectRow from "@/components/item/ProjectRow.astro";
+import { getProjectCategories, getProjects } from "@/utils/content.ts";
+import { getI18n, localePaths } from "@/i18n/index.ts";
+
+export async function getStaticPaths() {
+  const entries = await getCollection("projectCategories");
+  return localePaths(
+    entries.map(({ id }) => ({ params: { slug: id }, props: { id } })),
+  );
+}
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+
+const { locale, t, path } = getI18n(Astro.currentLocale);
+const { id: current } = Astro.props;
+const categories = await getProjectCategories(locale);
+const category = categories.find(({ id }) => id === current);
+if (!category) throw new Error(`Unknown project category: ${current}`);
+const others = categories.filter(({ id }) => id !== current);
+const projects = (await getProjects(locale)).filter(({ tags }) =>
+  tags.some(({ id }) => id === current),
+);
+---
+
+<Layout
+  title={t("{category} Projects", { category: category.label })}
+  description={category.text}
+  schemaType="CollectionPage"
+>
+  <!-- hero -->
+  <PageHero heading={`${category.label}.`} text={category.text} wide>
+    <TagLinks links={[{ label: t("All Projects"), href: path("/projects") }, ...others]} />
+  </PageHero>
+  <!-- projects -->
+  <ProjectList id="projects" heading={t("{category} Projects", { category: category.label })}>
+    {projects.map(({ heading, text, tags, image, imageAlt, href }) => (
+      <ProjectRow
+        heading={heading}
+        text={text}
+        tags={tags}
+        image={image}
+        imageAlt={imageAlt}
+        href={href}
+      />
+    ))}
+  </ProjectList>
+</Layout>

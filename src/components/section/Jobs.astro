@@ -1,0 +1,309 @@
+---
+import type { ComponentProps } from "astro/types";
+import search from "@/assets/icons/search.svg";
+import FilterSelect from "@/components/item/FilterSelect.astro";
+import Icon from "@/components/media/Icon.astro";
+import Section from "@/components/wrapper/Section.astro";
+import { slotContent } from "@/utils/slots.ts";
+import { getI18n } from "@/i18n/index.ts";
+
+type Props = Pick<ComponentProps<typeof Section>, "render" | "theme" | "id"> & {
+  /** Heading text. */
+  heading: string;
+  /** Body text. */
+  text?: string;
+  /** Contact link label. */
+  linkLabel?: string;
+  /** Contact link URL. */
+  linkHref?: string;
+  /** Job titles in the first filter. */
+  titles: string[];
+  /** Teams in the second filter. */
+  teams: string[];
+};
+
+const { t } = getI18n(Astro.currentLocale);
+const {
+  render = true,
+  theme = "dark",
+  heading,
+  text,
+  linkLabel,
+  linkHref = "#",
+  titles,
+  teams,
+  ...rest
+} = Astro.props;
+
+const content = await slotContent(Astro.slots);
+
+const filters = [
+  { name: "title", label: t("All Jobs"), title: t("Job title"), options: titles },
+  { name: "team", label: t("All Roles"), title: t("Role"), options: teams },
+];
+---
+
+<Section render={render && Boolean(heading)} theme={theme} {...rest}>
+  <div class="jobs_wrap">
+    <h2 class="jobs_title text-style-h3">{heading}</h2>
+    <div class="jobs_layout">
+      <div class="jobs_intro">
+        {text && <p class="jobs_text text-style-small">{text}</p>}
+        {linkLabel && (
+          <p class="text-style-main">
+            <a class="jobs_link link-underline always" href={linkHref}>
+              {linkLabel}
+            </a>
+          </p>
+        )}
+      </div>
+      <div class="jobs_content">
+        <div
+          class="jobs_filters text-style-main"
+          role="search"
+          hidden={!content}
+        >
+          {filters.map(({ name, label, title, options }) => (
+            <FilterSelect
+              name={name}
+              label={label}
+              title={title}
+              options={options}
+            />
+          ))}
+          <div class="jobs_search">
+            <input
+              class="jobs_input"
+              type="search"
+              name="search"
+              placeholder={t("Search")}
+              aria-label={t("Search jobs")}
+            />
+            <Icon src={search} />
+          </div>
+        </div>
+        <ul class="jobs_list">
+          <Fragment set:html={content} />
+        </ul>
+        <p
+          class="jobs_empty text-style-main"
+          role="status"
+          data-message={t("No openings match your search.")}
+        >
+          {!content && t("There are no openings right now. Please check back soon.")}
+        </p>
+      </div>
+    </div>
+  </div>
+</Section>
+
+<script>
+  import {
+    finishOnFocus,
+    gsap,
+    MOTION,
+    reveal,
+    ScrollTrigger,
+  } from "@/utils/motion.ts";
+
+  for (const wrap of document.querySelectorAll<HTMLElement>(".jobs_wrap")) {
+    const jobs = [...wrap.querySelectorAll<HTMLElement>(".job_wrap")];
+    const selects = [
+      ...wrap.querySelectorAll<HTMLInputElement>(".filter-select_input"),
+    ];
+    const input = wrap.querySelector<HTMLInputElement>(".jobs_input");
+    const empty = wrap.querySelector<HTMLElement>(".jobs_empty");
+    if (!input || !empty || !jobs.length) continue;
+
+    const filter = () => {
+      const query = input.value.trim().toLowerCase();
+      let count = 0;
+      for (const job of jobs) {
+        const matches =
+          selects.every(
+            ({ name, value }) => !value || job.dataset[name] === value,
+          ) && (job.textContent ?? "").toLowerCase().includes(query);
+        job.hidden = !matches;
+        if (matches) count += 1;
+      }
+      empty.textContent = count ? "" : (empty.dataset.message ?? "");
+      ScrollTrigger.refresh();
+    };
+    wrap.addEventListener("input", filter);
+    /* The browser may bring back earlier choices. */
+    if (input.value || selects.some(({ value }) => value)) filter();
+
+    gsap.matchMedia().add(MOTION, () => {
+      reveal(wrap.querySelectorAll(".jobs_title, .jobs_intro, .jobs_filters"));
+      const list = wrap.querySelector(".jobs_list");
+      const entrance = gsap.from(jobs, {
+        y: 48,
+        opacity: 0,
+        duration: 1,
+        ease: "expo.out",
+        stagger: 0.08,
+        clearProps: "all",
+        scrollTrigger: {
+          trigger: list,
+          start: "top 90%",
+          once: true,
+        },
+      });
+      if (list) finishOnFocus(list, entrance);
+    });
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    .jobs_wrap {
+      --_gap: 2.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_gap);
+      width: 100%;
+
+      @media (width >= 64rem) {
+        --_gap: 5rem;
+      }
+    }
+
+    .jobs_layout {
+      --_layout-gap: 2.5rem;
+      display: grid;
+      gap: var(--_layout-gap);
+
+      @media (width >= 64rem) {
+        --_layout-gap: 0;
+        grid-template-columns: 455fr 889fr;
+        align-items: start;
+      }
+    }
+
+    .jobs_intro {
+      --_intro-gap: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_intro-gap);
+
+      @media (width >= 64rem) {
+        --_intro-gap: 3rem;
+        max-width: 23.4375rem;
+      }
+    }
+
+    .jobs_title,
+    .jobs_text {
+      text-box: normal;
+    }
+
+    .jobs_text {
+      color: var(--text-2);
+    }
+
+    .jobs_link {
+      font-weight: var(--primary-medium);
+    }
+
+    .jobs_content {
+      --_content-gap: 2.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_content-gap);
+
+      @media (width >= 64rem) {
+        --_content-gap: 3.5rem;
+        min-height: 40rem;
+      }
+    }
+
+    .jobs_filters {
+      --_filters-gap: 1.5rem 0.5rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--_filters-gap);
+      text-box: normal;
+
+      &[hidden] {
+        display: none;
+      }
+      @media (width >= 48rem) {
+        --_filters-gap: 1rem;
+        grid-template-columns: auto auto 1fr;
+      }
+    }
+
+    .jobs_search {
+      --_pill-padding: 1.5rem;
+      position: relative;
+      display: flex;
+      grid-column: 1 / -1;
+      grid-row: 1;
+      align-items: center;
+      min-width: 0;
+      height: 3.1875rem;
+      padding-inline: var(--_pill-padding);
+      background-color: color-mix(in lab, var(--text) 18%, var(--background));
+      border: var(--border-width) solid transparent;
+      border-radius: var(--radius-round);
+      transition: border-color var(--button-duration) var(--button-ease);
+
+      &:is(:hover, :focus-within) {
+        border-color: var(--text);
+      }
+      &:has(:focus-visible) {
+        outline: var(--focus-width) solid var(--text);
+        outline-offset: var(--focus-offset);
+      }
+      @media (width >= 48rem) {
+        grid-area: auto;
+      }
+      @media (width >= 64rem) {
+        height: 3.8125rem;
+      }
+    }
+
+    .jobs_input {
+      width: 100%;
+      min-width: 0;
+      height: 100%;
+      background-color: transparent;
+      border: 0;
+      color: var(--text);
+      font: inherit;
+      letter-spacing: inherit;
+      outline: none;
+      padding: 0;
+
+      &::placeholder {
+        color: var(--text);
+        opacity: 1;
+      }
+      &::-webkit-search-cancel-button {
+        display: none;
+      }
+    }
+
+    .jobs_list {
+      --_list-gap: 2.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_list-gap);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+
+      &:not(:has(> :not([hidden]))) {
+        display: none;
+      }
+    }
+
+    .jobs_empty {
+      text-box: normal;
+
+      &:empty {
+        display: none;
+      }
+    }
+  }
+</style>

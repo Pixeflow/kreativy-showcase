@@ -1,0 +1,119 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import check from "@/assets/icons/check.svg";
+import Icon from "@/components/media/Icon.astro";
+
+type Props = Omit<HTMLAttributes<"input">, "type" | "value"> & {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** Option label, also its submitted value. */
+  label: string;
+  /** Submitted name, shared by the group. */
+  name: string;
+  /** Allow one choice (`radio`) or several (`checkbox`). Defaults to `checkbox`. */
+  type?: "checkbox" | "radio";
+  /** Submitted value. Defaults to the label. */
+  value?: string;
+  /** Start selected. */
+  checked?: boolean;
+};
+
+const {
+  render = true,
+  label,
+  name,
+  type = "checkbox",
+  value = label,
+  checked = false,
+  class: className,
+  ...rest
+} = Astro.props;
+---
+
+{render && label && (
+  <label class:list={["selector_wrap", "text-style-main", className]}>
+    <input
+      class="selector_input sr-only"
+      type={type}
+      name={name}
+      value={value}
+      checked={checked || undefined}
+      {...rest}
+    />
+    <span class="selector_mark" aria-hidden="true">
+      <Icon class="selector_icon" src={check} />
+    </span>
+    <span>{label}</span>
+  </label>
+)}
+
+<style is:global>
+  @layer components {
+    .selector_wrap {
+      --_gap: 0.625rem;
+      --_padding: 0.75rem;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--_gap);
+      padding: var(--_padding);
+      border: var(--border-width) solid
+        color-mix(in lab, var(--text) 65%, var(--background));
+      border-radius: var(--radius-round);
+      text-box: normal;
+      white-space: nowrap;
+      cursor: pointer;
+      transition:
+        background-color var(--button-duration) var(--button-ease),
+        border-color var(--button-duration) var(--button-ease);
+
+      @media (width >= 64rem) {
+        --_padding: 1rem;
+      }
+      @media (hover: hover) {
+        &:hover {
+          background-color: var(--background-2);
+        }
+      }
+      &:has(:checked) {
+        background-color: var(--background-3);
+        border-color: transparent;
+      }
+      &:has(:focus-visible) {
+        outline: var(--focus-width) solid var(--text);
+        outline-offset: var(--focus-offset);
+      }
+    }
+
+    .selector_mark {
+      --_mark: 1rem;
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: var(--_mark);
+      height: var(--_mark);
+      background-color: var(--background);
+      border: var(--border-width) solid var(--text);
+      border-radius: var(--radius-round);
+      color: var(--background);
+      transition: background-color var(--button-duration) var(--button-ease);
+
+      @media (width >= 64rem) {
+        --_mark: 1.25rem;
+      }
+      :checked ~ & {
+        background-color: var(--text);
+      }
+    }
+
+    .selector_mark .selector_icon {
+      --_size: 0.75rem;
+      scale: 0;
+      transition: scale var(--button-duration) var(--button-ease);
+
+      :checked ~ * > & {
+        scale: 1;
+      }
+    }
+  }
+</style>

@@ -1,0 +1,345 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import arrow from "@/assets/icons/arrow.svg";
+import check from "@/assets/icons/check.svg";
+import Icon from "@/components/media/Icon.astro";
+
+type Props = Omit<HTMLAttributes<"div">, "role"> & {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** Text of the first choice, which clears the filter. */
+  label: string;
+  /** Name read out by screen readers. */
+  title: string;
+  /** Submitted name. */
+  name: string;
+  /** Choices under the first one. */
+  options: string[];
+};
+
+const {
+  render = true,
+  label,
+  title,
+  name,
+  options,
+  class: className,
+  ...rest
+} = Astro.props;
+
+const id = `filter-${name}`;
+const choices = [
+  { label, value: "" },
+  ...options.map((option) => ({ label: option, value: option })),
+];
+---
+
+{render && label && options.length > 0 && (
+  <div class:list={["filter-select_wrap", className]} {...rest}>
+    <input
+      class="filter-select_input"
+      type="hidden"
+      name={name}
+      value=""
+      autocomplete="off"
+    />
+    <button
+      class="filter-select_button"
+      id={id}
+      type="button"
+      role="combobox"
+      aria-label={title}
+      aria-haspopup="listbox"
+      aria-expanded="false"
+      aria-controls={`${id}-list`}
+    >
+      <span class="filter-select_value">{label}</span>
+      <span class="filter-select_arrow" aria-hidden="true">
+        <Icon src={arrow} variant="small" />
+      </span>
+    </button>
+    <div class="filter-select_panel">
+      <ul
+        class="filter-select_list"
+        id={`${id}-list`}
+        role="listbox"
+        data-lenis-prevent
+        aria-label={title}
+      >
+        {choices.map((choice, index) => (
+          <li
+            class="filter-select_option"
+            id={`${id}-${index}`}
+            role="option"
+            aria-selected={index === 0 ? "true" : "false"}
+            data-value={choice.value}
+          >
+            <span>{choice.label}</span>
+            <span class="filter-select_check" aria-hidden="true">
+              <Icon src={check} variant="full-width" />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+)}
+
+<script>
+  for (const wrap of document.querySelectorAll<HTMLElement>(
+    ".filter-select_wrap",
+  )) {
+    const input = wrap.querySelector<HTMLInputElement>(".filter-select_input");
+    const button = wrap.querySelector<HTMLButtonElement>(
+      ".filter-select_button",
+    );
+    const value = wrap.querySelector<HTMLElement>(".filter-select_value");
+    const panel = wrap.querySelector<HTMLElement>(".filter-select_panel");
+    const list = wrap.querySelector<HTMLElement>(".filter-select_list");
+    const options = [
+      ...wrap.querySelectorAll<HTMLElement>(".filter-select_option"),
+    ];
+    if (!input || !button || !value || !panel || !list || !options.length) continue;
+
+    let active = 0;
+    let typed = "";
+    let typing = 0;
+
+    const isOpen = () => wrap.classList.contains("open");
+    const selected = () =>
+      options.findIndex((option) => option.ariaSelected === "true");
+
+    const activate = (index: number) => {
+      active = Math.min(Math.max(index, 0), options.length - 1);
+      options.forEach((option, order) =>
+        option.classList.toggle("active", order === active),
+      );
+      const option = options[active];
+      button.setAttribute("aria-activedescendant", option.id);
+      const top = option.offsetTop;
+      const bottom = top + option.offsetHeight;
+      if (top < list.scrollTop) list.scrollTop = top;
+      else if (bottom > list.scrollTop + list.clientHeight)
+        list.scrollTop = bottom - list.clientHeight;
+    };
+    const open = () => {
+      wrap.classList.remove("end");
+      wrap.classList.add("open");
+      const room = document.documentElement.clientWidth;
+      const right = wrap.getBoundingClientRect().left + panel.offsetWidth;
+      wrap.classList.toggle("end", right > room);
+      button.setAttribute("aria-expanded", "true");
+      activate(selected());
+    };
+    const close = () => {
+      wrap.classList.remove("open");
+      button.setAttribute("aria-expanded", "false");
+      button.removeAttribute("aria-activedescendant");
+    };
+    const choose = (index: number) => {
+      const option = options[index];
+      options.forEach((other) => {
+        other.ariaSelected = String(other === option);
+      });
+      value.textContent = option.textContent?.trim() ?? "";
+      input.value = option.dataset.value ?? "";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      close();
+    };
+    const search = (key: string) => {
+      window.clearTimeout(typing);
+      typing = window.setTimeout(() => (typed = ""), 600);
+      typed += key.toLowerCase();
+      const match = options.findIndex((option) =>
+        (option.textContent ?? "").trim().toLowerCase().startsWith(typed),
+      );
+      if (match >= 0) activate(match);
+    };
+
+    button.addEventListener("click", () => (isOpen() ? close() : open()));
+    button.addEventListener("blur", close);
+    button.addEventListener("keydown", (event) => {
+      const { key } = event;
+      if (key === "Tab") {
+        if (isOpen()) choose(active);
+        return;
+      }
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const letter = key.length === 1 && key !== " ";
+      const moves: Record<string, () => void> = {
+        ArrowDown: () => activate(active + 1),
+        ArrowUp: () => activate(active - 1),
+        Home: () => activate(0),
+        End: () => activate(options.length - 1),
+        Enter: () => choose(active),
+        " ": () => choose(active),
+        Escape: close,
+      };
+      if (!isOpen()) {
+        if (key === "Escape" || !(key in moves || letter)) return;
+        event.preventDefault();
+        open();
+        if (letter) search(key);
+        return;
+      }
+      if (!(key in moves || letter)) return;
+      event.preventDefault();
+      if (letter) search(key);
+      else moves[key]();
+    });
+
+    /* Keeps focus on the button, so a press in the panel does not close it. */
+    panel.addEventListener("pointerdown", (event) => event.preventDefault());
+    panel.addEventListener("mousedown", (event) => event.preventDefault());
+    options.forEach((option, index) => {
+      option.addEventListener("pointermove", () => {
+        if (index !== active) activate(index);
+      });
+      option.addEventListener("click", () => choose(index));
+    });
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    .filter-select_wrap {
+      --_padding: 1rem;
+      position: relative;
+      min-width: 0;
+      height: 3.1875rem;
+
+      &.open {
+        z-index: 10;
+      }
+      @media (width >= 64rem) {
+        height: 3.8125rem;
+      }
+    }
+
+    .filter-select_button {
+      --_button-gap: 0.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--_button-gap);
+      width: 100%;
+      height: 100%;
+      padding: 0 var(--_padding);
+      background-color: transparent;
+      border: var(--border-width) solid
+        color-mix(in lab, var(--text) 45%, var(--background));
+      border-radius: var(--radius-round);
+      color: var(--text);
+      font: inherit;
+      letter-spacing: inherit;
+      text-align: start;
+      text-box: normal;
+      cursor: pointer;
+      transition: border-color var(--button-duration) var(--button-ease);
+
+      &:is(:hover, :focus-visible),
+      .open & {
+        border-color: var(--text);
+      }
+      &:focus-visible {
+        outline: var(--focus-width) solid var(--text);
+        outline-offset: var(--focus-offset);
+      }
+      @media (width >= 48rem) {
+        max-width: 16rem;
+      }
+    }
+
+    .filter-select_value {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .filter-select_arrow {
+      display: grid;
+      flex: none;
+      rotate: 90deg;
+      transition: rotate var(--open-duration) var(--open-ease);
+
+      .open & {
+        rotate: -90deg;
+      }
+    }
+
+    .filter-select_panel {
+      --_panel-gap: 0.5rem;
+      position: absolute;
+      top: calc(100% + var(--_panel-gap));
+      inset-inline-start: 0;
+      width: max-content;
+      min-width: 100%;
+      max-width: min(22rem, calc(100vw - var(--site-margin) * 2));
+      background-color: var(--background-2);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-large);
+      overflow: clip;
+      display: none;
+      opacity: 0;
+      translate: 0 -0.5rem;
+      transition:
+        opacity var(--open-duration) var(--open-ease),
+        translate var(--open-duration) var(--open-ease),
+        display var(--open-duration) allow-discrete;
+
+      .open > & {
+        display: block;
+        opacity: 1;
+        translate: 0 0;
+
+        @starting-style {
+          opacity: 0;
+          translate: 0 -0.5rem;
+        }
+      }
+      .end > & {
+        inset-inline: auto 0;
+      }
+    }
+
+    .filter-select_list {
+      --_list-padding: 0.5rem;
+      position: relative;
+      max-height: 22rem;
+      margin: 0;
+      padding: var(--_list-padding);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      list-style: none;
+    }
+
+    .filter-select_option {
+      --_option-gap: 1.5rem;
+      --_option-padding: 0.75rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--_option-gap);
+      padding: var(--_option-padding);
+      border-radius: var(--radius-main);
+      text-box: normal;
+      cursor: pointer;
+
+      &.active {
+        background-color: color-mix(in lab, var(--text) 15%, transparent);
+      }
+    }
+
+    .filter-select_check {
+      flex: none;
+      width: 0.875rem;
+      opacity: 0;
+
+      [aria-selected="true"] > & {
+        opacity: 1;
+      }
+    }
+  }
+</style>

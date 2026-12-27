@@ -1,0 +1,119 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"article"> & {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** Small text above the heading. */
+  eyebrow?: string;
+  /** Heading text. */
+  heading: string;
+  /** Body text. */
+  text?: string;
+  /** What the service includes. */
+  points?: string[];
+};
+
+const {
+  render = true,
+  eyebrow,
+  heading,
+  text,
+  points = [],
+  class: className,
+  ...rest
+} = Astro.props;
+---
+
+{render && heading && (
+  <article class:list={["capability_wrap", className]} {...rest}>
+    <div class="capability_header">
+      {eyebrow && <p class="capability_eyebrow text-style-small">{eyebrow}</p>}
+      <h2 class="capability_title text-style-h3">{heading}</h2>
+    </div>
+    <div class="capability_content">
+      {text && <p class="capability_text text-style-large">{text}</p>}
+      <ul class="capability_list text-style-large">
+        {points.map((point) => (
+          <li class="capability_point">{point}</li>
+        ))}
+      </ul>
+    </div>
+  </article>
+)}
+
+<style is:global>
+  @layer components {
+    .capability_wrap {
+      --_gap: 2rem;
+      display: grid;
+      gap: var(--_gap);
+      scroll-margin-top: 1.5rem;
+
+      @media (width >= 64rem) {
+        --_gap: 3rem;
+        grid-template-columns: 559fr 737fr;
+        align-items: start;
+      }
+    }
+
+    .capability_header {
+      --_header-gap: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_header-gap);
+
+      @media (width >= 64rem) {
+        position: sticky;
+        top: calc(var(--nav-height) + 1rem);
+      }
+    }
+
+    .capability_title {
+      font-size: min(var(--h3), 14vw);
+      text-box: normal;
+
+      &:lang(fr) {
+        font-size: min(var(--h3), 12vw);
+      }
+    }
+
+    .capability_eyebrow,
+    .capability_text {
+      color: var(--text-2);
+      text-box: normal;
+    }
+
+    .capability_content {
+      --_content-gap: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_content-gap);
+    }
+
+    .capability_list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      text-box: normal;
+    }
+
+    .capability_point {
+      --_padding: 1rem;
+      --_indent: 2.25rem;
+      display: grid;
+      grid-template-columns: var(--_indent) 1fr;
+      padding-block: calc(var(--_padding) * 1.5) var(--_padding);
+      border-bottom: var(--border-width) solid var(--border);
+
+      &::before {
+        content: "•";
+        text-align: center;
+      }
+      @media (width >= 64rem) {
+        --_padding: 2rem;
+        --_indent: 3rem;
+      }
+    }
+  }
+</style>

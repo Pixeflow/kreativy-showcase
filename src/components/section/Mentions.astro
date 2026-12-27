@@ -1,0 +1,143 @@
+---
+import type { ComponentProps } from "astro/types";
+import Section from "@/components/wrapper/Section.astro";
+import { slotContent } from "@/utils/slots.ts";
+
+type Props = Pick<ComponentProps<typeof Section>, "render" | "theme" | "id"> & {
+  /** Heading text. */
+  heading: string;
+};
+
+const {
+  render = true,
+  theme = "light",
+  heading,
+  ...rest
+} = Astro.props;
+
+const content = await slotContent(Astro.slots);
+---
+
+<Section render={render && Boolean(content)} theme={theme} {...rest}>
+  <div class="mentions_wrap">
+    <h2 class="mentions_title text-style-h3">{heading}</h2>
+    <div class="mentions_layout">
+      <div class="mentions_visual"></div>
+      <div class="mentions_list">
+        <Fragment set:html={content} />
+      </div>
+    </div>
+  </div>
+</Section>
+
+<script>
+  import { gsap, MOTION, reveal, ScrollTrigger } from "@/utils/motion.ts";
+
+  for (const wrap of document.querySelectorAll<HTMLElement>(".mentions_wrap")) {
+    const stage = wrap.querySelector<HTMLElement>(".mentions_visual");
+    const groups = [
+      ...wrap.querySelectorAll<HTMLElement>(".mention-group_wrap"),
+    ];
+    const visuals = groups.map((group) =>
+      group.querySelector<HTMLElement>(".mention-group_visual"),
+    );
+    for (const visual of visuals) if (visual) stage?.append(visual);
+
+    /* The last group past the middle of the screen shows its image. A group
+       without one keeps the image before it. */
+    const update = () => {
+      const line = window.innerHeight / 2;
+      let current = visuals.find(Boolean);
+      groups.forEach((group, index) => {
+        if (group.getBoundingClientRect().top <= line)
+          current = visuals[index] ?? current;
+      });
+      for (const visual of visuals)
+        visual?.classList.toggle("active", visual === current);
+    };
+    update();
+    ScrollTrigger.create({
+      trigger: wrap,
+      start: "top bottom",
+      end: "bottom top",
+      onUpdate: update,
+      onRefresh: update,
+    });
+
+    gsap.matchMedia().add(MOTION, () => {
+      reveal(
+        wrap.querySelectorAll(
+          ".mentions_title, .mentions_visual, .mention-group_wrap",
+        ),
+      );
+    });
+    /* Later sections move when a group opens or closes. */
+    wrap.addEventListener(
+      "toggle",
+      () => window.setTimeout(() => ScrollTrigger.refresh(), 500),
+      true,
+    );
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    .mentions_wrap {
+      --_gap: 2.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_gap);
+      width: 100%;
+
+      @media (width >= 64rem) {
+        --_gap: 5rem;
+      }
+    }
+
+    .mentions_title {
+      text-box: normal;
+    }
+
+    .mentions_layout {
+      display: grid;
+
+      @media (width >= 64rem) {
+        --_layout-gap: 3.5rem;
+        grid-template-columns: 391fr 897fr;
+        align-items: start;
+        gap: var(--_layout-gap);
+      }
+    }
+
+    .mentions_visual {
+      display: none;
+
+      @media (width >= 64rem) {
+        display: block;
+        position: sticky;
+        top: calc(var(--nav-height) + 1rem);
+        aspect-ratio: 391 / 309;
+        overflow: clip;
+      }
+
+      /* The image on its way out stays solid until the next one covers it. */
+      > .mention-group_visual {
+        display: block;
+        position: absolute;
+        inset: 0;
+        visibility: hidden;
+        opacity: 0;
+        transition:
+          opacity 0s var(--button-duration),
+          visibility 0s var(--button-duration);
+
+        &.active {
+          z-index: 1;
+          visibility: visible;
+          opacity: 1;
+          transition: opacity var(--button-duration) var(--button-ease);
+        }
+      }
+    }
+  }
+</style>

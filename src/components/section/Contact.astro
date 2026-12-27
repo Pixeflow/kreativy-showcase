@@ -1,0 +1,476 @@
+---
+import type { ComponentProps } from "astro/types";
+import check from "@/assets/icons/check.svg";
+import Button from "@/components/Button.astro";
+import Form from "@/components/form/Form.astro";
+import Selector from "@/components/item/Selector.astro";
+import Icon from "@/components/media/Icon.astro";
+import Section from "@/components/wrapper/Section.astro";
+import { CONTACT_EMAIL, CONTACT_ENDPOINT } from "@/consts.ts";
+import { getI18n } from "@/i18n/index.ts";
+
+type Props = Pick<ComponentProps<typeof Section>, "render" | "theme" | "id"> & {
+  /** Office address. */
+  address: string;
+  /** Services to choose from. */
+  topics: string[];
+  /** Budgets to choose from. */
+  budgets: string[];
+};
+
+const { t, path } = getI18n(Astro.currentLocale);
+const {
+  render = true,
+  theme = "light",
+  address,
+  topics,
+  budgets,
+  ...rest
+} = Astro.props;
+---
+
+<Section
+  render={render}
+  theme={theme}
+  paddingTop="none"
+  aria-label={t("Contact form")}
+  {...rest}
+>
+  <div class="contact_wrap">
+    <div class="contact_details">
+      <div class="contact_detail">
+        <h2 class="contact_label text-style-main">{t("EMAIL US")}</h2>
+        <p class="contact_text text-style-large">
+          <a class="link-underline" href={`mailto:${CONTACT_EMAIL}`}>
+            {CONTACT_EMAIL}
+          </a>
+        </p>
+      </div>
+      <div class="contact_detail">
+        <h2 class="contact_label text-style-main">{t("LET’S GRAB SOME COFFEE")}</h2>
+        <p class="contact_text text-style-large">{address}</p>
+      </div>
+    </div>
+    <div class="contact_form">
+      <Form
+        name="contact"
+        action={CONTACT_ENDPOINT || undefined}
+        successMessage={t(
+          "This form is not connected yet. Please email us at {email}.",
+          { email: CONTACT_EMAIL },
+        )}
+        errorMessage={t(
+          "Your message did not send. Please try again, or email us at {email}.",
+          { email: CONTACT_EMAIL },
+        )}
+      >
+        <div class="contact_fields">
+          <div class="contact_row">
+            <label class="contact_line" for="contact-name">{t("Hi, I’m")}</label>
+            <input
+              class="contact_input text-style-main"
+              id="contact-name"
+              type="text"
+              name="name"
+              placeholder={t("What’s your name?")}
+              autocomplete="name"
+              required
+            />
+          </div>
+          <div class="contact_row">
+            <label class="contact_line" for="contact-company">
+              {t("and I work in")}
+            </label>
+            <input
+              class="contact_input text-style-main"
+              id="contact-company"
+              type="text"
+              name="company"
+              placeholder={t("What’s your company name?")}
+              autocomplete="organization"
+            />
+          </div>
+          <fieldset class="contact_group">
+            <legend class="contact_line">{t("I’m looking for help with:")}</legend>
+            <div class="contact_options">
+              {topics.map((topic, index) => (
+                <Selector name="topics" label={t(topic)} value={topic} checked={index === 0} />
+              ))}
+            </div>
+          </fieldset>
+          <fieldset class="contact_group">
+            <legend class="contact_line">{t("I’m hoping to stay around of:")}</legend>
+            <div class="contact_options">
+              {budgets.map((budget, index) => (
+                <Selector
+                  type="radio"
+                  name="budget"
+                  label={t(budget)}
+                  value={budget}
+                  checked={index === 0}
+                />
+              ))}
+            </div>
+          </fieldset>
+          <div class="contact_group">
+            <label class="contact_line" for="contact-email">
+              {t("Feel free to reach me at:")}
+            </label>
+            <div class="contact_row">
+              <input
+                class="contact_input text-style-main"
+                id="contact-email"
+                type="email"
+                name="email"
+                placeholder={t("What’s your email address?")}
+                autocomplete="email"
+                required
+              />
+              <span class="contact_line">{t("and let’s talk.")}</span>
+            </div>
+          </div>
+          <div class="contact_group">
+            <label class="contact_line" for="contact-message">
+              {t("I’d like to share more about my project details:")}
+            </label>
+            <textarea
+              class="contact_input area text-style-main"
+              id="contact-message"
+              name="message"
+              placeholder={t("Tell us about your project")}
+              rows="5"></textarea>
+          </div>
+          <div class="contact_footer">
+            <p class="contact_consent text-style-small">
+              <input
+                class="contact_check"
+                id="contact-consent"
+                type="checkbox"
+                name="consent"
+                required
+              />
+              <label for="contact-consent">
+                {t("I agree with the")}{" "}
+                <a class="contact_policy link-underline always" href="#">
+                  {t("Privacy Policy")}
+                </a>
+              </label>
+            </p>
+            <Button element="button" type="submit" size="large">
+              {t("START A JOURNEY")}
+            </Button>
+          </div>
+        </div>
+        <div class="contact_success" slot="success">
+          <span class="contact_success_mark" aria-hidden="true">
+            <Icon src={check} variant="full-width" />
+          </span>
+          <h2 class="contact_success_title text-style-h3">
+            {t("Thank you")}<span class="contact_success_name"></span>{t("!")}
+          </h2>
+          <p class="contact_success_text text-style-large">
+            {t("Your message is on its way to our team. We’ll read it over and reply to")}{" "}
+            <span class="contact_success_email">{t("your email")}</span>.
+          </p>
+          <div class="contact_success_actions">
+            <Button href={path("/projects")} size="large">{t("SEE OUR PROJECTS")}</Button>
+            <button
+              class="contact_success_again link-underline always text-style-main"
+              type="button"
+              data-form-again
+            >
+              {t("SEND ANOTHER MESSAGE")}
+            </button>
+          </div>
+        </div>
+      </Form>
+    </div>
+  </div>
+</Section>
+
+<script>
+  import { gsap, MOTION, reveal, ScrollTrigger } from "@/utils/motion.ts";
+
+  for (const wrap of document.querySelectorAll<HTMLElement>(".contact_wrap")) {
+    gsap.matchMedia().add(MOTION, () => {
+      reveal(wrap.querySelectorAll(".contact_detail, .contact_fields > *"));
+    });
+
+    const name = wrap.querySelector(".contact_success_name");
+    const email = wrap.querySelector(".contact_success_email");
+    if (!name || !email) continue;
+
+    wrap.querySelector(".form_wrap")?.addEventListener("form:sent", (event) => {
+      if (!(event instanceof CustomEvent)) return;
+      const data: FormData = event.detail;
+      const sender = String(data.get("name") ?? "").trim();
+      name.textContent = sender && `, ${sender}`;
+      email.textContent = String(data.get("email") ?? "").trim();
+      ScrollTrigger.refresh();
+      if (!window.matchMedia(MOTION).matches) return;
+      gsap
+        .timeline({ defaults: { duration: 1, ease: "expo.out" } })
+        .from(wrap.querySelector(".contact_success_mark"), {
+          scale: 0,
+          clearProps: "all",
+        })
+        .from(
+          wrap.querySelectorAll(".contact_success > :not(.contact_success_mark)"),
+          { y: 48, autoAlpha: 0, stagger: 0.1, clearProps: "all" },
+          0.15,
+        );
+    });
+    wrap
+      .querySelector("[data-form-again]")
+      ?.addEventListener("click", () => ScrollTrigger.refresh());
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    .contact_wrap {
+      --_gap: 3.5rem;
+      display: flex;
+      flex-direction: column-reverse;
+      gap: var(--_gap);
+      width: 100%;
+
+      @media (width >= 64rem) {
+        --_gap: 0;
+        --_offset: 2.5rem;
+        display: grid;
+        grid-template-columns: 513fr 831fr;
+        align-items: start;
+        padding-top: var(--_offset);
+      }
+    }
+
+    .contact_details {
+      --_details-gap: 3rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_details-gap);
+
+      @media (width >= 64rem) {
+        --_details-gap: 7rem;
+        max-width: 24.5625rem;
+      }
+    }
+
+    .contact_detail {
+      --_detail-gap: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_detail-gap);
+    }
+
+    .contact_label,
+    .contact_text {
+      text-box: normal;
+    }
+
+    .contact_label {
+      color: color-mix(in lab, var(--text) 65%, var(--background));
+    }
+
+    .contact_fields {
+      --_fields-gap: 2.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_fields-gap);
+
+      @media (width >= 64rem) {
+        --_fields-gap: 1rem;
+      }
+    }
+
+    .contact_line {
+      padding: 0;
+      font-size: var(--h5);
+      line-height: 1;
+      text-box: normal;
+
+      @media (width >= 64rem) {
+        font-size: var(--h4);
+      }
+    }
+
+    .contact_row {
+      --_row-gap: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_row-gap);
+
+      @media (width >= 64rem) {
+        --_row-gap: 0;
+        flex-direction: row;
+        align-items: end;
+        max-width: 51.5625rem;
+
+        > .contact_line {
+          flex: none;
+        }
+        > .contact_input {
+          flex: 1;
+          max-width: 29.875rem;
+        }
+      }
+    }
+
+    .contact_group {
+      --_group-gap: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_group-gap);
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+
+      @media (width >= 64rem) {
+        --_group-gap: 1rem;
+      }
+    }
+
+    /* A legend ignores its fieldset's gap. */
+    legend.contact_line {
+      margin-bottom: var(--_group-gap);
+    }
+
+    .contact_input {
+      --_input-padding: 0.75rem;
+      width: 100%;
+      min-width: 0;
+      padding: var(--_input-padding);
+      background-color: transparent;
+      border: 0;
+      border-bottom: var(--border-width) solid var(--border);
+      border-radius: 0;
+      color: var(--text);
+      text-box: normal;
+      transition: border-color var(--button-duration) var(--button-ease);
+
+      @media (width >= 64rem) {
+        --_input-padding: 1.25rem;
+      }
+      &::placeholder {
+        color: color-mix(in lab, var(--text) 65%, var(--background));
+        opacity: 1;
+      }
+      &:is(:hover, :focus-visible) {
+        border-color: var(--text);
+      }
+      &:focus-visible {
+        outline: none;
+        box-shadow: 0 var(--border-width) 0 var(--text);
+      }
+      &.area {
+        display: block;
+        min-height: 11.6875rem;
+        resize: vertical;
+      }
+    }
+
+    .contact_options {
+      --_options-gap: 0.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_options-gap);
+
+      @media (width >= 48rem) {
+        flex-flow: row wrap;
+      }
+    }
+
+    .contact_footer {
+      --_footer-gap: 1.5rem;
+      display: grid;
+      gap: var(--_footer-gap);
+
+      @media (width >= 48rem) {
+        --_footer-offset: 2.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: var(--_footer-offset);
+      }
+    }
+
+    .contact_consent {
+      --_consent-gap: 1rem;
+      display: flex;
+      align-items: center;
+      gap: var(--_consent-gap);
+      text-box: normal;
+    }
+
+    .contact_check {
+      flex: none;
+      width: 1.5rem;
+      height: 1.5rem;
+      margin: 0;
+      accent-color: var(--text);
+
+      &:focus-visible {
+        outline: var(--focus-width) solid var(--text);
+        outline-offset: var(--focus-offset);
+      }
+    }
+
+    .contact_success {
+      --_success-gap: 2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: start;
+      gap: var(--_success-gap);
+      overflow-wrap: anywhere;
+    }
+
+    .contact_success_mark {
+      --_mark-size: 5rem;
+      --_mark-padding: 1.625rem;
+      --border-width: 0.125rem;
+      display: grid;
+      place-items: center;
+      width: var(--_mark-size);
+      height: var(--_mark-size);
+      padding: var(--_mark-padding);
+      background-color: var(--text);
+      border-radius: var(--radius-round);
+      color: var(--background);
+    }
+
+    .contact_success_title,
+    .contact_success_text {
+      text-box: normal;
+    }
+
+    .contact_success_text {
+      max-width: 28em;
+      color: var(--text-2);
+    }
+
+    .contact_success_email {
+      color: var(--text);
+      font-weight: var(--primary-medium);
+    }
+
+    .contact_success_actions {
+      --_actions-gap: 1.5rem 2rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--_actions-gap);
+    }
+
+    .contact_success_again {
+      text-box: normal;
+      font-weight: var(--primary-medium);
+    }
+
+    .contact_policy {
+      font-weight: var(--primary-medium);
+      white-space: nowrap;
+    }
+  }
+</style>

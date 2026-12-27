@@ -1,0 +1,38 @@
+---
+import Layout from "@/layouts/BaseLayout.astro";
+import PageHero from "@/components/section/PageHero.astro";
+import FeaturedInsights from "@/components/section/FeaturedInsights.astro";
+import FeaturedInsight from "@/components/item/FeaturedInsight.astro";
+import Articles from "@/components/section/Articles.astro";
+import Insight from "@/components/item/Insight.astro";
+import { INSIGHT_TOPICS } from "@/consts.ts";
+import { getFeaturedInsights, getInsights } from "@/utils/content.ts";
+import { getI18n, localePaths } from "@/i18n/index.ts";
+
+export const getStaticPaths = () => localePaths();
+
+const { locale, t } = getI18n(Astro.currentLocale);
+
+const featured = await getFeaturedInsights(locale);
+const insights = await getInsights(locale);
+---
+
+<Layout
+  title={t("Insights")}
+  description={t("Insights from the Kreativy team on branding, websites, apps, development, and the business of design. Search or browse by topic.")}
+>
+  <!-- hero -->
+  <PageHero heading={t("Our Insights.")} wide />
+  <!-- featured insights -->
+  <FeaturedInsights id="featured">
+    {featured.map(({ topics: _topics, ...insight }, index) => (
+      <FeaturedInsight variant={index === 0 ? "large" : "small"} {...insight} />
+    ))}
+  </FeaturedInsights>
+  <!-- all insights -->
+  <Articles id="articles" heading={t("All Insights")} topics={[...INSIGHT_TOPICS]}>
+    {insights.map(({ topics, ...insight }) => (
+      <Insight data-topics={topics.join("|")} {...insight} />
+    ))}
+  </Articles>
+</Layout>

@@ -1,0 +1,272 @@
+---
+import { getImage } from "astro:assets";
+import type { ComponentProps } from "astro/types";
+import Section from "@/components/wrapper/Section.astro";
+
+type Props = Pick<ComponentProps<typeof Section>, "render" | "theme"> & {
+  /** Heading text. */
+  heading: string;
+  /** Body text. */
+  text?: string;
+  /** Background image. */
+  image: ImageMetadata;
+  /** Background image below 48rem. Defaults to `image`. */
+  imageMobile?: ImageMetadata;
+  /** Label of the ornament that follows the cursor. Omit to hide it. */
+  cursorLabel?: string;
+};
+
+const {
+  render = true,
+  theme = "dark",
+  heading,
+  text,
+  image,
+  imageMobile = image,
+  cursorLabel,
+  ...rest
+} = Astro.props;
+
+const output = { format: "webp", quality: 90 } as const;
+const [wide, narrow] = await Promise.all([
+  getImage({ ...output, src: image, widths: [1080, 1440, 2160] }),
+  getImage({ ...output, src: imageMobile, widths: [390, 750, 1125] }),
+]);
+---
+
+<Section
+  render={render && Boolean(heading)}
+  theme={theme}
+  paddingTop="none"
+  fullHeight
+  containerClass="flex-grow"
+  {...rest}
+>
+  <div class="hero_background" slot="background">
+    <picture class="hero_picture">
+      <source
+        media="(width >= 48rem)"
+        srcset={wide.srcSet.attribute}
+        sizes="100vw"
+      />
+      <img
+        class="hero_image"
+        src={narrow.src}
+        srcset={narrow.srcSet.attribute}
+        sizes="100vw"
+        width={imageMobile.width}
+        height={imageMobile.height}
+        alt=""
+        fetchpriority="high"
+      />
+    </picture>
+  </div>
+  <div class="hero_wrap">
+    <h1 class="hero_title text-style-h1">{heading}</h1>
+    <div class="hero_content">
+      {text && <p class="hero_text text-style-large">{text}</p>}
+      {cursorLabel && (
+        <div class="hero_cursor" aria-hidden="true">
+          <span class="hero_cursor_inner text-style-small">{cursorLabel}</span>
+        </div>
+      )}
+    </div>
+  </div>
+</Section>
+
+<script>
+  import {
+    gsap,
+    introReady,
+    MOTION,
+    MOTION_POINTER,
+    SplitText,
+    trailPointer,
+  } from "@/utils/motion.ts";
+
+  for (const hero of document.querySelectorAll<HTMLElement>(".hero_wrap")) {
+    const section = hero.closest<HTMLElement>("section");
+    const content = hero.querySelector<HTMLElement>(".hero_content");
+    const title = hero.querySelector<HTMLElement>(".hero_title");
+    const text = hero.querySelector<HTMLElement>(".hero_text");
+    const cursor = hero.querySelector<HTMLElement>(".hero_cursor");
+    const cursorInner = hero.querySelector<HTMLElement>(".hero_cursor_inner");
+    if (!section || !content || !title) continue;
+
+    const media = gsap.matchMedia();
+
+    media.add(MOTION, (context) => {
+      const image = section.querySelector(".hero_image");
+      const picture = section.querySelector(".hero_picture");
+      let live = true;
+      const splits: SplitText[] = [];
+
+      gsap.to(picture, {
+        yPercent: 30,
+        ease: "none",
+        scrollTrigger: {
+          trigger: section,
+          start: "top top",
+          end: "bottom top",
+          scrub: true,
+        },
+      });
+
+      void Promise.all([document.fonts.ready, introReady]).then(() => {
+        if (!live) return;
+        context.add(() => {
+          const split = (element: HTMLElement) => {
+            const result = new SplitText(element, {
+              type: "lines",
+              mask: "lines",
+              linesClass: "hero_line",
+              aria: "none",
+            });
+            splits.push(result);
+            return result.lines;
+          };
+          const entry = gsap.timeline({
+            defaults: { ease: "expo.out" },
+            onComplete: () => splits.forEach((item) => item.revert()),
+          });
+          entry
+            .set([title, text], { visibility: "visible" })
+            .from(image, { scale: 1.2, duration: 2.2 }, 0)
+            .from(
+              split(title),
+              { yPercent: 130, duration: 1.4, stagger: 0.12 },
+              0.1,
+            );
+          if (text) {
+            entry.from(
+              split(text),
+              { yPercent: 130, duration: 1.2, stagger: 0.08 },
+              0.5,
+            );
+          }
+          if (cursorInner) {
+            entry.from(cursorInner, { scale: 0, duration: 1.2 }, 0.8);
+          }
+        });
+      });
+
+      return () => {
+        live = false;
+        splits.forEach((item) => item.revert());
+      };
+    });
+
+    if (!cursor) continue;
+
+    media.add(MOTION_POINTER, () => trailPointer(section, cursor));
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    .hero_wrap {
+      display: flex;
+      flex-direction: column;
+      flex-grow: 1;
+      gap: var(--section-space-small);
+      width: 100%;
+      padding-top: calc(var(--nav-height) + 2rem);
+
+      @media (width >= 48rem) {
+        padding-top: calc(var(--nav-height) + 5.5rem);
+      }
+    }
+
+    .hero_background {
+      overflow: clip;
+    }
+
+    .hero_picture {
+      display: block;
+      height: 100%;
+    }
+
+    .hero_image {
+      height: 100%;
+      object-position: top;
+    }
+
+    .hero_title,
+    .hero_text {
+      text-box: normal;
+
+      /* Hidden until the entry animation starts, and shown anyway after a
+         moment should the script never arrive. */
+      @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+        visibility: hidden;
+        animation: hero-show 0s 3s forwards;
+
+        .loading & {
+          animation: none;
+        }
+      }
+    }
+
+    /* Below the mobile frame the longest word would break, so it shrinks. */
+    .hero_title {
+      font-size: min(var(--h1), 23.5vw);
+    }
+
+    /* Room for descenders inside the line masks. */
+    .hero_line-mask {
+      padding-bottom: 0.2em;
+      margin-bottom: -0.2em;
+    }
+
+    .hero_content {
+      position: relative;
+    }
+
+    .hero_text {
+      color: var(--text-2);
+
+      @media (width >= 64rem) {
+        max-width: min(64.875rem, 100% - 14rem);
+        margin-inline-start: auto;
+        text-align: end;
+      }
+    }
+
+    .hero_cursor {
+      display: none;
+
+      @media (width >= 64rem) {
+        display: block;
+        position: absolute;
+        top: 2.1875rem;
+        inset-inline-start: 5.4375rem;
+        width: 7.5rem;
+        pointer-events: none;
+        transition: scale var(--button-duration) var(--button-ease);
+
+        &.away {
+          scale: 0;
+        }
+      }
+    }
+
+    .hero_cursor_inner {
+      .loading & {
+        visibility: hidden;
+      }
+
+      display: grid;
+      place-items: center;
+      aspect-ratio: 1;
+      background-color: color-mix(in lab, var(--text) 40%, transparent);
+      border-radius: var(--radius-round);
+      backdrop-filter: blur(0.625rem);
+    }
+
+    @keyframes hero-show {
+      to {
+        visibility: visible;
+      }
+    }
+  }
+</style>

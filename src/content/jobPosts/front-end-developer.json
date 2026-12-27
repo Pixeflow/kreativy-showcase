@@ -1,0 +1,14 @@
+{
+  "title": "Front-End Developer",
+  "team": "Development",
+  "place": "Remote",
+  "hours": "Fulltime",
+  "link": "https://www.google.com",
+  "order": 5,
+  "fr": {
+    "title": "Développeur·se front-end",
+    "team": "Développement",
+    "place": "Télétravail",
+    "hours": "Temps plein"
+  }
+}

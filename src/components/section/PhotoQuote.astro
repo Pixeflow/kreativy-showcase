@@ -1,0 +1,135 @@
+---
+import type { ComponentProps } from "astro/types";
+import Img from "@/components/media/Img.astro";
+import Section from "@/components/wrapper/Section.astro";
+import { getI18n } from "@/i18n/index.ts";
+
+type Props = Pick<ComponentProps<typeof Section>, "render" | "id"> & {
+  /** Quote text. */
+  text: string;
+  /** Who said it, with their role. */
+  author: string;
+  /** Background photo. */
+  image: ImageMetadata;
+  /** Alt text. Omit for decorative images. */
+  imageAlt?: string;
+};
+
+const { t } = getI18n(Astro.currentLocale);
+const { render = true, text, author, image, imageAlt, ...rest } = Astro.props;
+---
+
+<Section
+  render={render && Boolean(text)}
+  theme="dark"
+  paddingTop="none"
+  paddingBottom="none"
+  containerClass="width-full max-width-full"
+  aria-label={t("Team quote")}
+  {...rest}
+>
+  <figure class="photo-quote_wrap">
+    <div class="photo-quote_media">
+      <Img
+        src={image}
+        alt={imageAlt}
+        variant="constrained"
+        sizes="100vw"
+        fill
+      />
+    </div>
+    <blockquote class="photo-quote_text text-style-xlarge">{text}</blockquote>
+    <figcaption class="photo-quote_author text-style-large">
+      {author}
+    </figcaption>
+  </figure>
+</Section>
+
+<script>
+  import { gsap, MOTION, reveal } from "@/utils/motion.ts";
+
+  for (const wrap of document.querySelectorAll<HTMLElement>(
+    ".photo-quote_wrap",
+  )) {
+    gsap.matchMedia().add(MOTION, () => {
+      reveal(
+        wrap.querySelectorAll(".photo-quote_text, .photo-quote_author"),
+      );
+      gsap.fromTo(
+        wrap.querySelector(".photo-quote_media"),
+        { yPercent: -8, scale: 1.18 },
+        {
+          yPercent: 8,
+          ease: "none",
+          scrollTrigger: {
+            trigger: wrap,
+            start: "top bottom",
+            end: "bottom top",
+            scrub: true,
+          },
+        },
+      );
+    });
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    .photo-quote_wrap {
+      --_inset: max(var(--site-margin), (100vw - var(--max-width-main)) / 2);
+      --_gap: 2.5rem;
+      --_padding: 3.5rem;
+      position: relative;
+      isolation: isolate;
+      display: flex;
+      flex-direction: column;
+      justify-content: end;
+      gap: var(--_gap);
+      width: 100%;
+      min-height: 48.25rem;
+      margin: 0;
+      padding-block: var(--_padding);
+      padding-inline: var(--_inset);
+      overflow: clip;
+
+      @media (width >= 64rem) {
+        --_gap: 3rem;
+        --_padding: 3rem;
+        min-height: max(48.25rem, 53.6vw);
+      }
+    }
+
+    .photo-quote_media {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          color-mix(in lab, var(--background) 40%, transparent) 30%,
+          color-mix(in lab, var(--background) 65%, transparent)
+        );
+      }
+    }
+
+    .photo-quote_text,
+    .photo-quote_author {
+      text-box: normal;
+    }
+
+    .photo-quote_text {
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    .photo-quote_author {
+      @media (width >= 64rem) {
+        text-align: end;
+      }
+    }
+  }
+</style>

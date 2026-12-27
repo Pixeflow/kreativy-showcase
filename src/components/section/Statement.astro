@@ -1,0 +1,73 @@
+---
+import type { ComponentProps } from "astro/types";
+import Section from "@/components/wrapper/Section.astro";
+import { getI18n } from "@/i18n/index.ts";
+
+type Props = Pick<ComponentProps<typeof Section>, "render" | "theme" | "id"> & {
+  /** Statement text. */
+  text: string;
+  /** Label beside the text. */
+  label?: string;
+};
+
+const { t } = getI18n(Astro.currentLocale);
+const { render = true, theme = "light", text, label, ...rest } = Astro.props;
+---
+
+<Section
+  render={render && Boolean(text)}
+  theme={theme}
+  paddingTop={label ? "medium" : "small"}
+  paddingBottom={label ? "medium" : "small"}
+  aria-label={label ?? t("Statement")}
+  {...rest}
+>
+  <div class:list={["statement_wrap", label && "labelled"]}>
+    {label && <p class="statement_label text-style-large">{label}</p>}
+    <p class="statement_text text-style-h4">{text}</p>
+  </div>
+</Section>
+
+<script>
+  import { gsap, MOTION, revealWords } from "@/utils/motion.ts";
+
+  for (const text of document.querySelectorAll<HTMLElement>(
+    ".statement_text",
+  )) {
+    gsap.matchMedia().add(MOTION, () => revealWords(text));
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    .statement_wrap {
+      width: 100%;
+
+      &.labelled {
+        --_gap: 2rem;
+        display: grid;
+        gap: var(--_gap);
+
+        @media (width >= 64rem) {
+          --_gap: 0;
+          grid-template-columns: 1002fr 342fr;
+        }
+      }
+    }
+
+    .statement_label {
+      color: color-mix(in lab, var(--text) 65%, var(--background));
+      text-box: normal;
+
+      @media (width >= 64rem) {
+        order: 1;
+        text-align: end;
+      }
+    }
+
+    .statement_text {
+      text-box: normal;
+      text-wrap: pretty;
+    }
+  }
+</style>

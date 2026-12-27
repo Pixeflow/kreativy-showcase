@@ -1,0 +1,218 @@
+---
+import type { ComponentProps } from "astro/types";
+import Section from "@/components/wrapper/Section.astro";
+import { slotContent } from "@/utils/slots.ts";
+import { getI18n } from "@/i18n/index.ts";
+
+type Props = Pick<ComponentProps<typeof Section>, "render" | "theme" | "id"> & {
+  /** Accessible label. Defaults to `Clients`. */
+  label?: string;
+  /**
+   * Seconds each logo takes to move one place.
+   *
+   * @min 1
+   */
+  duration?: number;
+};
+
+const { t } = getI18n(Astro.currentLocale);
+const {
+  render = true,
+  theme = "light",
+  label = t("Clients"),
+  duration = 4,
+  ...rest
+} = Astro.props;
+
+const content = await slotContent(Astro.slots);
+const copies = [0, 1, 2, 3];
+---
+
+<Section
+  render={render && Boolean(content)}
+  theme={theme}
+  paddingTop="small"
+  paddingBottom="small"
+  containerClass="width-full max-width-full"
+  aria-label={label}
+  {...rest}
+>
+  <div class="clients_wrap" data-duration={duration}>
+    <div class="clients_track">
+      {copies.map((copy) => (
+        <div class="clients_list" aria-hidden={copy > 0 ? "true" : undefined}>
+          <Fragment set:html={content} />
+        </div>
+      ))}
+    </div>
+    <button
+      class="clients_pause text-style-small"
+      type="button"
+      data-pause={t("Pause logos")}
+      data-play={t("Play logos")}
+    >
+      {t("Pause logos")}
+    </button>
+  </div>
+</Section>
+
+<script>
+  import { gsap, MOTION, ScrollTrigger } from "@/utils/motion.ts";
+
+  const BOOST = 5;
+
+  for (const wrap of document.querySelectorAll<HTMLElement>(".clients_wrap")) {
+    const track = wrap.querySelector<HTMLElement>(".clients_track");
+    const lists = wrap.querySelectorAll<HTMLElement>(".clients_list");
+    const count = lists[0]?.childElementCount ?? 0;
+    const pause = wrap.querySelector<HTMLButtonElement>(".clients_pause");
+    if (!track || !pause || count === 0) continue;
+
+    gsap.matchMedia().add(MOTION, () => {
+      wrap.classList.add("moving");
+      const pace = Number(wrap.dataset.duration) || 4;
+      const loop = gsap.fromTo(
+        track,
+        { xPercent: 0 },
+        {
+          xPercent: -100 / lists.length,
+          duration: pace * count,
+          ease: "none",
+          repeat: -1,
+          paused: true,
+        },
+      );
+      /* Started far from its beginning, so it can also run backwards. */
+      loop.totalTime(loop.duration() * 1000);
+
+      let direction = 1;
+      let held = false;
+      let stopped = false;
+      const speed = gsap.quickTo(loop, "timeScale", {
+        duration: 0.6,
+        ease: "power2.out",
+      });
+      const settle = () => speed(held || stopped ? 0 : direction);
+      const calm = gsap.delayedCall(0.15, settle).pause();
+
+      ScrollTrigger.create({
+        trigger: wrap,
+        start: "top bottom",
+        end: "bottom top",
+        onToggle: (self) => loop.paused(!self.isActive),
+        onUpdate: (self) => {
+          if (held || stopped) return;
+          const velocity = self.getVelocity();
+          if (Math.abs(velocity) < 20) return;
+          direction = velocity < 0 ? -1 : 1;
+          const boost = Math.min(Math.abs(velocity) / 400, BOOST);
+          speed(direction * (1 + boost));
+          calm.restart(true);
+        },
+      });
+
+      const onEnter = (event: PointerEvent) => {
+        if (event.pointerType !== "mouse") return;
+        held = true;
+        settle();
+      };
+      const onLeave = () => {
+        held = false;
+        settle();
+      };
+      const onPause = () => {
+        stopped = !stopped;
+        pause.textContent = 
+          (stopped ? pause.dataset.play : pause.dataset.pause) ?? "";
+        settle();
+      };
+      /* Touch has no hover to pause with, so a tap does it. */
+      const onTap = (event: Event) => {
+        if (event.target === pause) return;
+        if (!window.matchMedia("(hover: hover)").matches) onPause();
+      };
+      pause.addEventListener("click", onPause);
+      wrap.addEventListener("click", onTap);
+      wrap.addEventListener("pointerenter", onEnter);
+      wrap.addEventListener("pointerleave", onLeave);
+
+      return () => {
+        wrap.classList.remove("moving");
+        pause.removeEventListener("click", onPause);
+        wrap.removeEventListener("click", onTap);
+        wrap.removeEventListener("pointerenter", onEnter);
+        wrap.removeEventListener("pointerleave", onLeave);
+      };
+    });
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    .clients_wrap {
+      --_gap: 1rem;
+      position: relative;
+      width: 100%;
+      overflow: clip;
+
+      @media (width >= 48rem) {
+        --_gap: 3rem;
+      }
+    }
+
+    /* Shown to keyboard users only. A mouse pauses the logos by hovering. */
+    .clients_pause {
+      --_pause-padding: 0.75rem 1.25rem;
+      display: none;
+      position: absolute;
+      inset: 50% auto auto 50%;
+      z-index: 1;
+      padding: var(--_pause-padding);
+      background-color: var(--text);
+      border: 0;
+      border-radius: var(--radius-round);
+      color: var(--background);
+      translate: -50% -50%;
+
+      .moving > & {
+        display: block;
+      }
+      &:not(:focus-visible) {
+        opacity: 0;
+        pointer-events: none;
+      }
+      &:focus-visible {
+        outline: var(--focus-width) solid var(--background);
+        outline-offset: calc(var(--focus-offset) * -2);
+      }
+    }
+
+    .clients_track {
+      .moving > & {
+        display: flex;
+        width: max-content;
+      }
+    }
+
+    /* Standing still, one set wraps in the middle. Moving, each set carries its
+       closing gap, so the next begins exactly where the first did. */
+    .clients_list {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: var(--_gap);
+      padding-inline: var(--site-margin);
+
+      &[aria-hidden] {
+        display: none;
+      }
+
+      .moving & {
+        display: flex;
+        flex: none;
+        flex-wrap: nowrap;
+        padding-inline: 0 var(--_gap);
+      }
+    }
+  }
+</style>

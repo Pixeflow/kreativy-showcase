@@ -1,0 +1,14 @@
+{
+  "title": "Project Manager",
+  "team": "Management",
+  "place": "Onsite",
+  "hours": "Fulltime",
+  "link": "https://www.google.com",
+  "order": 7,
+  "fr": {
+    "title": "Chef·fe de projet",
+    "team": "Gestion",
+    "place": "Sur site",
+    "hours": "Temps plein"
+  }
+}

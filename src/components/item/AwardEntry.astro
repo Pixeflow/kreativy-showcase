@@ -1,0 +1,55 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"li"> & {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** Award name. */
+  heading: string;
+  /** Year of the award. */
+  date?: string;
+};
+
+const {
+  render = true,
+  heading,
+  date,
+  class: className,
+  ...rest
+} = Astro.props;
+---
+
+{render && heading && (
+  <li class:list={["award-entry_wrap", className]} {...rest}>
+    <span class="award-entry_title text-style-large">{heading}</span>
+    {date && <span class="award-entry_date text-style-small">{date}</span>}
+  </li>
+)}
+
+<style is:global>
+  @layer components {
+    .award-entry_wrap {
+      --_gap: 1rem;
+      --_padding: 2.5rem;
+      display: grid;
+      gap: var(--_gap);
+      padding-bottom: var(--_padding);
+      border-bottom: var(--border-width) solid var(--border);
+
+      @media (width >= 64rem) {
+        --_gap: 1.5rem;
+        grid-template-columns: 885fr 435fr;
+        align-items: end;
+      }
+    }
+
+    .award-entry_title,
+    .award-entry_date {
+      text-box: normal;
+    }
+
+    .award-entry_date {
+      color: color-mix(in lab, var(--text) 65%, var(--background));
+    }
+  }
+</style>

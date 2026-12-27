@@ -1,0 +1,13 @@
+{
+  "title": "Illustration",
+  "text": "Add a touch of artistry to your projects with our skilled illustrators. From whimsical to professional, our illustrations will give your projects that extra charm.",
+  "image": "../../assets/images/services/illustration.webp",
+  "imageAlt": "Pencil portrait in an open sketchbook",
+  "parent": "graphic-design",
+  "order": 4,
+  "fr": {
+    "title": "Illustration",
+    "text": "Ajoutez une touche artistique à vos projets avec nos illustrateurs. Fantaisistes ou professionnelles, nos illustrations leur donneront ce charme en plus.",
+    "imageAlt": "Portrait au crayon dans un carnet de croquis ouvert"
+  }
+}

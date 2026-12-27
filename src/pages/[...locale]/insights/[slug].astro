@@ -1,0 +1,71 @@
+---
+import { getCollection, render } from "astro:content";
+import type { InferGetStaticPropsType } from "astro";
+import Layout from "@/layouts/BaseLayout.astro";
+import ArticleHero from "@/components/section/ArticleHero.astro";
+import Article from "@/components/section/Article.astro";
+import Insights from "@/components/section/Insights.astro";
+import Insight from "@/components/item/Insight.astro";
+import { getInsight, getInsights } from "@/utils/content.ts";
+import { getI18n, localePaths } from "@/i18n/index.ts";
+
+export async function getStaticPaths() {
+  const entries = await getCollection("insights");
+  return localePaths(
+    entries.map(({ id }) => ({ params: { slug: id }, props: { id } })),
+  );
+}
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+
+const { locale, t, path } = getI18n(Astro.currentLocale);
+const { insight, data, source } = await getInsight(Astro.props.id, locale);
+const { lead, cover, coverAlt, conclusion, description } = data;
+const { Content, headings } = await render(source);
+const next = (await getInsights(locale))
+  .filter(({ href }) => href !== insight.href)
+  .slice(0, 2);
+const contents = [
+  ...(lead ? [{ label: t("Overview"), id: "overview" }] : []),
+  ...headings
+    .filter(({ depth }) => depth === 2)
+    .map(({ text, slug }) => ({ label: text, id: slug })),
+  ...(conclusion ? [{ label: t("Conclusion"), id: "conclusion" }] : []),
+];
+---
+
+<Layout
+  title={insight.heading}
+  description={description ?? lead}
+  type="article"
+  schemaType="BlogPosting"
+  navVariant="light"
+  navOverlap
+>
+  <!-- hero -->
+  <ArticleHero
+    heading={insight.heading}
+    duration={insight.duration}
+    date={insight.date}
+    image={insight.image}
+    imageAlt={insight.imageAlt}
+    backLabel={t("Back to Insights")}
+    backHref={path("/insights")}
+  />
+  <!-- article -->
+  <Article lead={lead} image={cover} imageAlt={coverAlt} contents={contents}>
+    <Content />
+    {conclusion && <p id="conclusion">{conclusion}</p>}
+  </Article>
+  <!-- other insights -->
+  <Insights
+    id="next"
+    heading={t("What’s next?")}
+    linkLabel={t("MORE INSIGHTS")}
+    linkHref={path("/insights")}
+  >
+    {next.map(({ topics: _topics, ...item }) => (
+      <Insight {...item} />
+    ))}
+  </Insights>
+</Layout>

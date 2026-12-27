@@ -1,0 +1,29 @@
+{
+  "title": "Payrole Inc.",
+  "text": "Payrole is a Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+  "categories": [
+    "branding-design",
+    "website-design",
+    "app-design",
+    "development"
+  ],
+  "image": "../../assets/images/projects/covers/payrole.webp",
+  "imageAlt": "Payrole logo over a dark glass office",
+  "cover": "../../assets/images/projects/covers/payrole.webp",
+  "coverAlt": "Payrole logo over a dark glass office",
+  "order": 7,
+  "featuredOrder": 2,
+  "hero": {
+    "image": "../../assets/images/projects/covers/payrole.webp",
+    "alt": "Payrole logo over a dark glass office",
+    "fr": {
+      "alt": "Logo Payrole sur un immeuble de bureaux en verre sombre"
+    }
+  },
+  "fr": {
+    "title": "Payrole Inc.",
+    "text": "Payrole est un Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+    "imageAlt": "Logo Payrole sur un immeuble de bureaux en verre sombre",
+    "coverAlt": "Logo Payrole sur un immeuble de bureaux en verre sombre"
+  }
+}

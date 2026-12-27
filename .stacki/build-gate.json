@@ -1,0 +1,7 @@
+{
+  "scripts": {
+    "lint": "eslint .",
+    "lint:css": "stylelint \"**/*.{css,astro}\" --ignore-pattern \"dist/**\" --allow-empty-input",
+    "lighthouse": "lhci autorun"
+  }
+}

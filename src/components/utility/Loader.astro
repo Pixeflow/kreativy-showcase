@@ -1,0 +1,205 @@
+---
+import logo from "@/assets/logo/logo.svg?raw";
+
+interface Props {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** Color theme of element and its children. */
+  theme?: "light" | "dark";
+}
+
+const { render = true, theme = "light" } = Astro.props;
+
+const viewBox = logo.match(/viewBox="([^"]+)"/)?.[1];
+const contours = [...logo.matchAll(/<path d="([^"]+)"/g)].flatMap(([, d]) =>
+  (d ?? "").split(/(?=M)/),
+);
+/* Contours per letter of K r e a t i v y: a bowl or a dot adds one. */
+let used = 0;
+const letters = [1, 1, 2, 2, 1, 2, 1, 1].map((count) =>
+  contours.slice(used, (used += count)).join(""),
+);
+const strips = Array.from({ length: 15 });
+---
+
+{render && (
+  <Fragment>
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        let seen = false;
+        try {
+          seen = sessionStorage.getItem("intro") === "seen";
+          sessionStorage.setItem("intro", "seen");
+        } catch {}
+        const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (seen || still || location.hash) return;
+        root.classList.add("intro", "loading");
+        setTimeout(() => {
+          if (!root.classList.contains("loading")) return;
+          root.classList.remove("intro", "loading");
+          dispatchEvent(new Event("intro:open"));
+        }, 8000);
+      })();
+    </script>
+    <div
+      class:list={["loader_wrap", `theme-${theme}`]}
+      aria-hidden="true"
+      data-lenis-prevent
+    >
+      <div class="loader_strips">
+        {strips.map(() => (
+          <div class="loader_strip" />
+        ))}
+      </div>
+      <div class="loader_logo">
+        <div class="loader_symbol">
+          <div class="loader_mark"></div>
+        </div>
+        <svg class="loader_word" viewBox={viewBox} fill="currentColor">
+          {letters.map((d) => (
+            <path d={d} />
+          ))}
+        </svg>
+      </div>
+    </div>
+  </Fragment>
+)}
+
+<script>
+  import { gsap } from "@/utils/motion.ts";
+
+  const root = document.documentElement;
+  const loader = document.querySelector<HTMLElement>(".loader_wrap");
+
+  if (loader && root.classList.contains("intro")) {
+    const find = gsap.utils.selector(loader);
+    const symbol = find(".loader_symbol");
+    const logo = loader.querySelector<HTMLElement>(".loader_logo");
+    const mark = loader.querySelector<HTMLElement>(".loader_symbol");
+    const strips = find(".loader_strip").filter(
+      (strip) => strip instanceof HTMLElement && strip.offsetWidth > 0,
+    );
+    const centered = () =>
+      ((logo?.offsetWidth ?? 0) - (mark?.offsetWidth ?? 0)) / 2;
+
+    const open = () => {
+      root.classList.remove("loading");
+      window.dispatchEvent(new Event("intro:open"));
+    };
+
+    gsap
+      .timeline({
+        onComplete: () => {
+          root.classList.remove("intro");
+          loader.remove();
+        },
+      })
+      .set(symbol, { x: centered, scale: 0, visibility: "visible" })
+      .set(find(".loader_mark"), { scale: 0 })
+      .set(find(".loader_word path"), { opacity: 0 })
+      .to(symbol, { scale: 1, duration: 0.6, ease: "power3.inOut" }, 0.1)
+      .to(
+        find(".loader_mark"),
+        { scale: 1, duration: 0.45, ease: "power3.inOut" },
+        0.7,
+      )
+      .to(symbol, { x: 0, duration: 0.6, ease: "power3.inOut" }, 1.15)
+      .to(
+        find(".loader_word path"),
+        { opacity: 1, duration: 0.3, stagger: 0.05, ease: "none" },
+        1.4,
+      )
+      .addLabel("open", 2.5)
+      .to(
+        strips,
+        {
+          scaleX: 0,
+          duration: 0.5,
+          ease: "power2.inOut",
+          stagger: { amount: 0.6 },
+        },
+        "open",
+      )
+      .to(logo, { opacity: 0, duration: 0.3, ease: "none" }, "open+=0.2")
+      .call(open, undefined, "open+=0.45");
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    :root.intro {
+      overflow: hidden;
+    }
+
+    .loader_wrap {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background-color: transparent;
+
+      .intro & {
+        display: grid;
+        place-items: center;
+      }
+    }
+
+    .loader_strips {
+      position: absolute;
+      inset: 0;
+      display: flex;
+    }
+
+    .loader_strip {
+      --_overlap: -0.0625rem;
+      flex: 1;
+      margin-inline-end: var(--_overlap);
+      background-color: var(--background);
+      transform-origin: right;
+
+      &:nth-child(n + 9) {
+        display: none;
+      }
+      @media (width >= 48rem) {
+        &:nth-child(n + 9) {
+          display: block;
+        }
+      }
+    }
+
+    .loader_logo {
+      position: relative;
+      display: flex;
+      align-items: start;
+      gap: var(--space-2);
+      color: var(--text);
+    }
+
+    .loader_symbol {
+      position: relative;
+      width: 1.875rem;
+      height: 1.875rem;
+      background-color: var(--text);
+      visibility: hidden;
+    }
+
+    .loader_mark {
+      position: absolute;
+      top: 60%;
+      left: 60%;
+      width: 28.5%;
+      height: 28.5%;
+      background-color: var(--background);
+    }
+
+    .loader_word {
+      width: 9.375rem;
+      height: auto;
+
+      > path {
+        opacity: 0;
+      }
+    }
+  }
+</style>

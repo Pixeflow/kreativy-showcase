@@ -1,0 +1,145 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import Img from "@/components/media/Img.astro";
+
+type Props = HTMLAttributes<"article"> & {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** Heading text. */
+  heading: string;
+  /** Body text. */
+  text?: string;
+  /** Large text inside the block. Use `<br>` to break a line. */
+  label?: string;
+  /** Image inside the block. Best as a cut-out on a transparent background. */
+  image?: ImageMetadata;
+  /** Alt text. Omit for decorative images. */
+  imageAlt?: string;
+  /** Block height. */
+  size?: "small" | "medium" | "large";
+  /** Block color. */
+  tone?: "blue" | "green" | "pink";
+};
+
+const {
+  render = true,
+  heading,
+  text,
+  label,
+  image,
+  imageAlt,
+  size = "medium",
+  tone = "blue",
+  class: className,
+  ...rest
+} = Astro.props;
+---
+
+{render && heading && (
+  <article class:list={["award_wrap", size, tone, className]} {...rest}>
+    <div class="award_visual">
+      <div class="award_surface"></div>
+      {image && (
+        <div class="award_image">
+          <Img
+            src={image}
+            alt={imageAlt}
+            variant="constrained"
+            sizes="19.0625rem"
+            transparent
+          />
+        </div>
+      )}
+      {label && <p class="award_label" set:html={label} />}
+    </div>
+    <div class="award_content">
+      <h3 class="award_title text-style-main">{heading}</h3>
+      {text && <p class="award_text text-style-small">{text}</p>}
+    </div>
+  </article>
+)}
+
+<style is:global>
+  @layer components {
+    .award_wrap {
+      --_height: 23.8125rem;
+      --_tone: var(--pastel-blue);
+      --_gap: 1rem;
+      --_content-gap: 0.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_gap);
+
+      &.small {
+        --_height: 20rem;
+      }
+      &.large {
+        --_height: 33.5625rem;
+      }
+      &.green {
+        --_tone: var(--pastel-green);
+      }
+      &.pink {
+        --_tone: var(--pastel-pink);
+      }
+
+      @media (width >= 48rem) {
+        --_gap: 2rem;
+        --_content-gap: 0.5rem;
+      }
+    }
+
+    .award_visual {
+      --_padding: 1.25rem;
+      position: relative;
+      container-type: inline-size;
+      display: grid;
+      height: var(--_height);
+    }
+
+    .award_surface {
+      position: absolute;
+      inset: 0;
+      background-color: var(--_tone);
+    }
+
+    .award_image {
+      position: relative;
+      place-self: center;
+      width: min(19.0625rem, 100% - 1.375rem);
+    }
+
+    .award_label {
+      --_label-size: min(2.625rem, 13.6cqi);
+      --_label-line-height: 0.9;
+      position: relative;
+      align-self: end;
+      padding: var(--_padding);
+      font-size: var(--_label-size);
+      font-weight: var(--primary-bold);
+      line-height: var(--_label-line-height);
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      text-box: normal;
+    }
+
+    .award_content {
+      display: flex;
+      flex-direction: column;
+      gap: var(--_content-gap);
+    }
+
+    .award_title,
+    .award_text {
+      text-box: normal;
+    }
+
+    .award_title {
+      font-weight: var(--primary-medium);
+    }
+
+    .award_text {
+      color: var(--text-2);
+    }
+  }
+</style>

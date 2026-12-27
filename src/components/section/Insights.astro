@@ -1,0 +1,111 @@
+---
+import type { ComponentProps } from "astro/types";
+import Section from "@/components/wrapper/Section.astro";
+import { slotContent } from "@/utils/slots.ts";
+
+type Props = Pick<ComponentProps<typeof Section>, "render" | "theme" | "id"> & {
+  /** Heading text. */
+  heading: string;
+  /** Page link label. */
+  linkLabel?: string;
+  /** Page link URL. */
+  linkHref?: string;
+};
+
+const {
+  render = true,
+  theme = "light",
+  heading,
+  linkLabel,
+  linkHref = "#",
+  ...rest
+} = Astro.props;
+
+const content = await slotContent(Astro.slots);
+---
+
+<Section render={render && Boolean(content)} theme={theme} {...rest}>
+  <div class="insights_wrap">
+    <h2 class="insights_title text-style-h3">{heading}</h2>
+    <div class="insights_list">
+      <Fragment set:html={content} />
+    </div>
+    {linkLabel && (
+      <div class="insights_footer text-style-main">
+        <a class="insights_link link-underline always" href={linkHref}>
+          {linkLabel}
+        </a>
+      </div>
+    )}
+  </div>
+</Section>
+
+<script>
+  import { finishOnFocus, gsap, MOTION } from "@/utils/motion.ts";
+
+  for (const wrap of document.querySelectorAll<HTMLElement>(".insights_wrap")) {
+    gsap.matchMedia().add(MOTION, () => {
+      const parts = wrap.querySelectorAll(
+        ".insights_title, .insight_wrap, .insights_footer",
+      );
+      for (const part of parts) {
+        const entrance = gsap.from(part, {
+          y: 48,
+          opacity: 0,
+          duration: 1,
+          ease: "expo.out",
+          clearProps: "all",
+          scrollTrigger: { trigger: part, start: "top 95%", once: true },
+        });
+        finishOnFocus(part, entrance);
+      }
+    });
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    .insights_wrap {
+      --_title-gap: 2.5rem;
+      --_gap: 1.5rem;
+      display: grid;
+      width: 100%;
+
+      @media (width >= 48rem) {
+        --_title-gap: 5rem;
+        grid-template-columns: 1fr auto;
+        align-items: end;
+      }
+    }
+
+    .insights_title {
+      margin-bottom: var(--_title-gap);
+      text-box: normal;
+    }
+
+    .insights_list {
+      display: grid;
+      gap: var(--_gap);
+
+      @media (width >= 48rem) {
+        --_gap: 0rem;
+        grid-area: 2 / 1 / auto / -1;
+        border-top: var(--border-width) solid var(--border);
+      }
+    }
+
+    .insights_footer {
+      margin-top: var(--_gap);
+      text-box: normal;
+
+      @media (width >= 48rem) {
+        grid-area: 1 / 2;
+        margin-block: 0 var(--_title-gap);
+      }
+    }
+
+    .insights_link {
+      font-weight: var(--primary-medium);
+    }
+  }
+</style>

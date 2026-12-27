@@ -1,0 +1,61 @@
+---
+import type { ComponentProps } from "astro/types";
+import Section from "@/components/wrapper/Section.astro";
+import { slotContent } from "@/utils/slots.ts";
+
+type Props = Pick<ComponentProps<typeof Section>, "render" | "theme" | "id"> & {
+  /** Heading text. */
+  heading: string;
+};
+
+const { render = true, theme = "light", heading, ...rest } = Astro.props;
+
+const content = await slotContent(Astro.slots);
+---
+
+<Section render={render && Boolean(content)} theme={theme} {...rest}>
+  <div class="process_wrap">
+    <h2 class="process_title text-style-large">{heading}</h2>
+    <ol class="process_list">
+      <Fragment set:html={content} />
+    </ol>
+  </div>
+</Section>
+
+<script>
+  import { gsap, MOTION, reveal } from "@/utils/motion.ts";
+
+  for (const wrap of document.querySelectorAll<HTMLElement>(".process_wrap")) {
+    gsap.matchMedia().add(MOTION, () => {
+      reveal(wrap.querySelectorAll(".process_title, .process-step_wrap"));
+    });
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    .process_wrap {
+      --_gap: 3rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_gap);
+      width: 100%;
+
+      @media (width >= 64rem) {
+        --_gap: 5rem;
+      }
+    }
+
+    .process_title {
+      color: color-mix(in lab, var(--text) 65%, var(--background));
+      text-box: normal;
+    }
+
+    .process_list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      counter-reset: process-step;
+    }
+  }
+</style>

@@ -1,0 +1,14 @@
+{
+  "title": "WordPress Developer",
+  "team": "Development",
+  "place": "Remote",
+  "hours": "Fulltime",
+  "link": "https://www.google.com",
+  "order": 6,
+  "fr": {
+    "title": "Développeur·se WordPress",
+    "team": "Développement",
+    "place": "Télétravail",
+    "hours": "Temps plein"
+  }
+}

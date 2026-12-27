@@ -1,0 +1,196 @@
+---
+import type { ComponentProps } from "astro/types";
+import Section from "@/components/wrapper/Section.astro";
+import Img from "@/components/media/Img.astro";
+import { slotContent } from "@/utils/slots.ts";
+
+type Props = Pick<ComponentProps<typeof Section>, "render" | "theme" | "id"> & {
+  /** Heading text. */
+  heading: string;
+  /** Badge beside the heading. */
+  image?: ImageMetadata;
+  /** Alt text. Omit for decorative images. */
+  imageAlt?: string;
+};
+
+const {
+  render = true,
+  theme = "light",
+  heading,
+  image,
+  imageAlt,
+  ...rest
+} = Astro.props;
+
+const content = await slotContent(Astro.slots);
+---
+
+<Section render={render && Boolean(content)} theme={theme} {...rest}>
+  <div class="awards_wrap">
+    <div class="awards_header">
+      <h2 class="awards_title text-style-h3">{heading}</h2>
+      {image && (
+        <div class="awards_badge">
+          <Img
+            src={image}
+            alt={imageAlt}
+            variant="constrained"
+            sizes="14.4375rem"
+            transparent
+          />
+        </div>
+      )}
+    </div>
+    <div class="awards_list">
+      <Fragment set:html={content} />
+    </div>
+  </div>
+</Section>
+
+<script>
+  import { gsap, MOTION, SplitText } from "@/utils/motion.ts";
+
+  for (const wrap of document.querySelectorAll<HTMLElement>(".awards_wrap")) {
+    const awards = [...wrap.querySelectorAll<HTMLElement>(".award_wrap")];
+
+    gsap.matchMedia().add(MOTION, (context) => {
+      let live = true;
+      const splits: SplitText[] = [];
+      const surfaces = wrap.querySelectorAll(".award_surface");
+      const inside = wrap.querySelectorAll(
+        ".award_label, .award_image, .award_content",
+      );
+      gsap.set(surfaces, { scale: 0 });
+      gsap.set(inside, { opacity: 0 });
+
+      void document.fonts.ready.then(() => {
+        if (!live) return;
+        context.add(() => {
+          for (const award of awards) {
+            const label = award.querySelector<HTMLElement>(".award_label");
+            const image = award.querySelector(".award_image");
+            const row = awards.filter(
+              (other) => other.offsetTop === award.offsetTop,
+            );
+
+            const reveal = gsap.timeline({
+              delay: row.indexOf(award) * 0.15,
+              defaults: { ease: "expo.out" },
+              scrollTrigger: {
+                trigger: award,
+                start: "top 75%",
+                once: true,
+              },
+            });
+            reveal
+              .to(award.querySelector(".award_surface"), {
+                scale: 1,
+                duration: 1,
+                ease: "power3.inOut",
+              })
+              .addLabel("filled");
+
+            if (label) {
+              const split = new SplitText(label, {
+                type: "lines",
+                mask: "lines",
+                aria: "none",
+              });
+              splits.push(split);
+              reveal
+                .set(label, { opacity: 1 }, "filled")
+                .fromTo(
+                  split.lines,
+                  { yPercent: 110 },
+                  { yPercent: 0, duration: 1, stagger: 0.07 },
+                  "filled",
+                );
+            }
+            if (image) {
+              reveal.fromTo(
+                image,
+                { opacity: 0, y: 40 },
+                { opacity: 1, y: 0, duration: 1.2 },
+                "filled",
+              );
+            }
+            reveal.fromTo(
+              award.querySelector(".award_content"),
+              { opacity: 0, y: 16 },
+              { opacity: 1, y: 0, duration: 1 },
+              "filled+=0.15",
+            );
+          }
+        });
+      });
+
+      return () => {
+        live = false;
+        splits.forEach((split) => split.revert());
+      };
+    });
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    .awards_wrap {
+      --_gap: 2.5rem;
+      --_header-gap: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_gap);
+      width: 100%;
+
+      @media (width >= 48rem) {
+        --_gap: 4.5rem;
+      }
+    }
+
+    .awards_header {
+      display: flex;
+      flex-direction: column;
+      align-items: start;
+      gap: var(--_header-gap);
+
+      @media (width >= 48rem) {
+        flex-direction: row-reverse;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .awards_title {
+      text-box: normal;
+    }
+
+    .awards_badge {
+      width: 9.375rem;
+
+      @media (width >= 48rem) {
+        width: 14.4375rem;
+      }
+    }
+
+    .awards_list {
+      display: grid;
+      align-items: start;
+      gap: var(--space-4);
+
+      @media (width >= 48rem) {
+        grid-template-columns: 1fr 1fr;
+
+        > .large {
+          grid-column: 1 / -1;
+        }
+      }
+      @media (width >= 64rem) {
+        grid-template-columns: 309fr 309fr 678fr;
+
+        > .large {
+          grid-column: auto;
+        }
+      }
+    }
+  }
+</style>

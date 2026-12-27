@@ -1,0 +1,195 @@
+---
+import type { ComponentProps } from "astro/types";
+import Section from "@/components/wrapper/Section.astro";
+import { slotContent } from "@/utils/slots.ts";
+import { getI18n } from "@/i18n/index.ts";
+
+type Props = Pick<ComponentProps<typeof Section>, "render" | "theme" | "id"> & {
+  /** Accessible label. Defaults to `Projects`. */
+  label?: string;
+  /** Page link label. */
+  linkLabel?: string;
+  /** Page link URL. */
+  linkHref?: string;
+};
+
+const { t } = getI18n(Astro.currentLocale);
+const {
+  render = true,
+  theme = "dark",
+  label = t("Projects"),
+  linkLabel,
+  linkHref = "#",
+  ...rest
+} = Astro.props;
+
+const content = await slotContent(Astro.slots);
+---
+
+<Section
+  render={render && Boolean(content)}
+  theme={theme}
+  paddingTop="none"
+  paddingBottom="none"
+  containerClass="width-full max-width-full"
+  {...rest}
+>
+  <div class="projects_wrap">
+    <h2 class="sr-only">{label}</h2>
+    <div class="projects_list">
+      <Fragment set:html={content} />
+    </div>
+    {linkLabel && (
+      <div class="projects_track">
+        <div class="projects_footer text-style-main">
+          <a class="projects_link link-underline always" href={linkHref}>
+            {linkLabel}
+          </a>
+        </div>
+      </div>
+    )}
+  </div>
+</Section>
+
+<script>
+  import { gsap, MOTION } from "@/utils/motion.ts";
+
+  const WIDE = `${MOTION} and (width >= 64rem)`;
+  const NARROW = `${MOTION} and (width < 64rem)`;
+
+  for (const wrap of document.querySelectorAll<HTMLElement>(".projects_wrap")) {
+    const projects = [...wrap.querySelectorAll<HTMLElement>(".project_wrap")];
+    const media = gsap.matchMedia();
+
+    media.add(WIDE, () => {
+      wrap.classList.add("pinned");
+
+      projects.forEach((project, index) => {
+        const reveal = gsap.timeline({
+          defaults: { ease: "none", duration: 1 },
+          scrollTrigger: {
+            trigger: project,
+            start: "top bottom",
+            end: "top top",
+            scrub: true,
+          },
+        });
+        reveal.fromTo(
+          project.querySelector(".project_media"),
+          { scale: 1.5 },
+          { scale: 1 },
+          0,
+        );
+        if (index > 0) {
+          reveal.fromTo(
+            project.querySelector(".project_sticky"),
+            { clipPath: "circle(0% at 0% 0%)" },
+            { clipPath: "circle(150% at 0% 0%)" },
+            0,
+          );
+        }
+      });
+
+      const onFocus = (event: FocusEvent) => {
+        const target = event.target;
+        if (!(target instanceof Element) || !target.matches(":focus-visible"))
+          return;
+        target.closest(".project_wrap")?.scrollIntoView();
+      };
+      wrap.addEventListener("focusin", onFocus);
+
+      return () => {
+        wrap.classList.remove("pinned");
+        wrap.removeEventListener("focusin", onFocus);
+      };
+    });
+
+    media.add(NARROW, () => {
+      for (const project of projects) {
+        gsap.fromTo(
+          project.querySelector(".project_cover"),
+          { scaleY: 1 },
+          {
+            scaleY: 0,
+            duration: 1,
+            ease: "power2.out",
+            scrollTrigger: {
+              trigger: project,
+              start: "top 60%",
+              once: true,
+            },
+          },
+        );
+      }
+    });
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    .projects_wrap {
+      --projects-split: 42.78%;
+      --projects-inset: max(
+        var(--site-margin),
+        (100vw - var(--max-width-main)) / 2
+      );
+      --_footer: 7.8125rem;
+      position: relative;
+      width: 100%;
+
+      /* Every visual then shares the whole section, so each one stays put
+         while the next opens over it. */
+      &.pinned {
+        .project_wrap {
+          position: static;
+        }
+        .project_visual {
+          pointer-events: none;
+        }
+        .project_sticky {
+          pointer-events: auto;
+        }
+      }
+    }
+
+    /* Starts where the first project ends its screen, so the link sits there
+       until that project fills the viewport and only then sticks. */
+    .projects_track {
+      @media (width >= 64rem) {
+        position: absolute;
+        display: flex;
+        flex-direction: column;
+        justify-content: end;
+        inset-block: calc(max(100svh, 44rem) - var(--_footer)) 0;
+        inset-inline-start: 0;
+        width: var(--projects-split);
+        pointer-events: none;
+      }
+    }
+
+    .projects_footer {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: var(--_footer);
+      margin-inline: var(--site-margin);
+      border-top: var(--border-width) solid var(--border);
+      text-box: normal;
+
+      @media (width >= 64rem) {
+        position: sticky;
+        bottom: 0;
+        justify-content: start;
+        margin: 0;
+        pointer-events: auto;
+        padding-inline-start: var(--projects-inset);
+        background-color: var(--background);
+        border-top: 0;
+      }
+    }
+
+    .projects_link {
+      font-weight: var(--primary-medium);
+    }
+  }
+</style>

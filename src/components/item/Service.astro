@@ -1,0 +1,93 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import Img from "@/components/media/Img.astro";
+
+type Props = HTMLAttributes<"article"> & {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** Heading text. */
+  heading: string;
+  /** Body text. */
+  text?: string;
+  /** Image that follows the cursor on hover. Omit to show a plain tone. */
+  image?: ImageMetadata;
+  /** Alt text. Omit for decorative images. */
+  imageAlt?: string;
+};
+
+const {
+  render = true,
+  heading,
+  text,
+  image,
+  imageAlt,
+  class: className,
+  ...rest
+} = Astro.props;
+---
+
+{render && heading && (
+  <article class:list={["service_wrap", className]} {...rest}>
+    <h3 class="service_title text-style-h5">{heading}</h3>
+    {text && <p class="service_text text-style-main">{text}</p>}
+    <div class="service_visual">
+      {image && <Img src={image} alt={imageAlt} fill />}
+    </div>
+  </article>
+)}
+
+<style is:global>
+  @layer components {
+    .service_wrap {
+      --_gap: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_gap);
+
+      @media (width >= 64rem) {
+        --_gap: 2.5rem;
+      }
+    }
+
+    .service_title,
+    .service_text {
+      text-box: normal;
+    }
+
+    .numbered .service_title {
+      counter-increment: service;
+
+      &::before {
+        content: counter(service) ". ";
+      }
+    }
+
+    .service_text {
+      color: var(--text-2);
+
+      @media (hover: hover) {
+        .service_wrap:hover & {
+          color: var(--text);
+        }
+      }
+    }
+
+    .service_visual {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background-color: var(--text);
+      overflow: clip;
+      clip-path: inset(50%);
+      transition: clip-path var(--button-duration) var(--button-ease);
+
+      &:nth-child(even) {
+        background-color: color-mix(in lab, var(--text) 85%, var(--background));
+      }
+      &.active {
+        z-index: 1;
+        clip-path: inset(0%);
+      }
+    }
+  }
+</style>

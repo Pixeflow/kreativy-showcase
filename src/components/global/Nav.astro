@@ -1,0 +1,468 @@
+---
+import Button from "@/components/Button.astro";
+import Icon from "@/components/media/Icon.astro";
+import NavLink from "@/components/global/NavLink.astro";
+import logo from "@/assets/logo/logo.svg";
+import close from "@/assets/icons/close.svg";
+import {
+  CONTACT_EMAIL,
+  CONTACT_PHONE,
+  NAV_LINKS,
+  SITE_NAME,
+  SOCIAL_LINKS,
+} from "@/consts.ts";
+import { getAlternates, getI18n } from "@/i18n/index.ts";
+
+interface Props {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** Lay the nav over the first section. */
+  navOverlap?: boolean;
+  /** Text color. The menu panel takes the same color. */
+  variant?: "light" | "dark";
+}
+
+const { locale: current, t, path } = getI18n(Astro.currentLocale);
+const { render = true, navOverlap = false, variant = "dark" } = Astro.props;
+
+const languages = getAlternates(Astro.url.pathname, Astro.routePattern);
+
+const barTheme = variant === "light" ? "dark" : "light";
+---
+
+{render && (
+  <header
+    class:list={["nav_wrap", `theme-${barTheme}`, navOverlap && "nav-overlap"]}
+  >
+    <div class="nav_inner">
+      <a class="nav_logo" href={path("/")} aria-label={SITE_NAME}>
+        <Icon src={logo} variant="full-width" />
+      </a>
+      <div class="nav_actions">
+        <div class="nav_cta">
+          <Button href={path("/contact")} emphasis="secondary">{t("GET IN TOUCH")}</Button>
+        </div>
+        <button
+          class="nav_toggle"
+          type="button"
+          aria-label={t("Menu")}
+          aria-haspopup="dialog"
+          aria-controls="nav-menu"
+        >
+          <span class="nav_toggle_text text-style-main">{t("Menu")}</span>
+          <span class="nav_toggle_icon" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+    <dialog
+      class:list={["nav_menu", `theme-${variant}`]}
+      id="nav-menu"
+      aria-label={t("Menu")}
+    >
+      <div class="nav_menu_inner">
+        <div class="nav_menu_top">
+          <p class="nav_menu_label text-style-main">{t("Menu")}</p>
+          <button class="nav_close text-style-small" type="button">
+            {t("Close")}
+            <span class="nav_close_icon">
+              <Icon src={close} />
+            </span>
+          </button>
+        </div>
+        <nav aria-label={t("Main")}>
+          <ul class="nav_links text-style-xlarge">
+            {NAV_LINKS.map(({ label, href }) => (
+              <NavLink href={path(href)}>{t(label)}</NavLink>
+            ))}
+          </ul>
+        </nav>
+        <ul class="nav_languages text-style-main" aria-label={t("Language")}>
+          {languages.map(({ locale, label, href, translated }) => (
+            <li>
+              <a
+                class:list={[
+                  "nav_detail link-underline",
+                  locale === current && "always",
+                ]}
+                href={href}
+                lang={locale}
+                hreflang={locale}
+                aria-current={
+                  locale === current && translated ? "page" : undefined
+                }
+              >
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <div class="nav_menu_bottom text-style-main">
+          <ul class="nav_details">
+            <li>
+              <a class="nav_detail link-underline always" href={`mailto:${CONTACT_EMAIL}`}>
+                {CONTACT_EMAIL}
+              </a>
+            </li>
+            <li>
+              <a
+                class="nav_detail link-underline always"
+                href={`tel:${CONTACT_PHONE.replace(/\s/g, "")}`}
+              >
+                {CONTACT_PHONE}
+              </a>
+            </li>
+          </ul>
+          <ul class="nav_details">
+            {SOCIAL_LINKS.map(({ label, href }) => (
+              <li>
+                <a class="nav_detail link-underline" href={href}>
+                  {label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </dialog>
+  </header>
+)}
+
+<script>
+  import { gsap, introReady, MOTION } from "@/utils/motion.ts";
+
+  const nav = document.querySelector<HTMLElement>(".nav_wrap");
+  const toggle = document.querySelector<HTMLButtonElement>(".nav_toggle");
+  const menu = document.querySelector<HTMLDialogElement>(".nav_menu");
+
+  if (toggle && menu) {
+    toggle.addEventListener("click", () => menu.showModal());
+
+    menu.addEventListener("click", (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (target === menu || target.closest("a, .nav_close")) menu.close();
+    });
+  }
+
+  if (nav && menu) {
+    const startsLight = nav.classList.contains("theme-dark");
+    let last = window.scrollY;
+
+    /* Over the page the bar is white with dark text, and the menu follows. */
+    const setSolid = (solid: boolean) => {
+      const light = startsLight && !solid;
+      nav.classList.toggle("solid", solid);
+      nav.classList.toggle("theme-dark", light);
+      nav.classList.toggle("theme-light", !light);
+      menu.classList.toggle("theme-light", light);
+      menu.classList.toggle("theme-dark", !light);
+    };
+
+    const update = () => {
+      const y = Math.max(window.scrollY, 0);
+      if (menu.open || Math.abs(y - last) < 4) {
+        if (y > 0) return;
+      }
+      if (y < 4) {
+        nav.classList.remove("concealed");
+        setSolid(false);
+      } else if (y > last) {
+        nav.classList.toggle("concealed", y > nav.offsetHeight);
+      } else {
+        nav.classList.remove("concealed");
+        setSolid(true);
+      }
+      last = y;
+    };
+
+    window.addEventListener("scroll", update, { passive: true });
+    if (last > 4) setSolid(true);
+
+    if (nav.classList.contains("nav-overlap") && last < 4) {
+      void introReady.then(() => {
+        gsap.matchMedia().add(MOTION, () => {
+          gsap.from(".nav_inner", {
+            y: -24,
+            autoAlpha: 0,
+            duration: 1.2,
+            ease: "expo.out",
+            delay: 0.4,
+            clearProps: "all",
+          });
+        });
+      });
+    }
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    html:has(.nav_menu[open]) {
+      overflow: hidden;
+    }
+
+    .nav_wrap {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      justify-content: center;
+      padding-inline: var(--site-margin);
+      transition:
+        translate var(--button-duration) var(--button-ease),
+        background-color var(--button-duration) var(--button-ease),
+        color var(--button-duration) var(--button-ease);
+
+      &.nav-overlap {
+        position: fixed;
+        inset-inline: 0;
+        &:not(.solid) {
+          background-color: transparent;
+        }
+      }
+
+      &.concealed:not(:has(:focus-visible)) {
+        translate: 0 -100%;
+      }
+    }
+
+    .nav_inner {
+      width: 100%;
+      max-width: var(--max-width-main);
+      min-height: var(--nav-height);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+
+      .loading & {
+        visibility: hidden;
+      }
+    }
+
+    .nav_logo {
+      flex: none;
+      width: 5.25rem;
+      transition: opacity var(--hover-duration) var(--hover-ease);
+      @media (hover: hover) {
+        &:hover {
+          opacity: 0.6;
+        }
+      }
+      @media (width >= 48rem) {
+        width: 7rem;
+      }
+    }
+
+    .nav_actions {
+      display: flex;
+      align-items: center;
+      gap: var(--space-7);
+    }
+
+    .nav_cta,
+    .nav_toggle_text {
+      display: none;
+      @media (width >= 48rem) {
+        display: block;
+      }
+    }
+
+    .nav_toggle {
+      --_line: 3rem;
+      --_line-short: 1.9375rem;
+      display: flex;
+      align-items: center;
+      gap: var(--space-4);
+      min-height: 2.75rem;
+      font-weight: var(--primary-medium);
+      @media (width >= 48rem) {
+        --_line: 3.9375rem;
+        --_line-short: 2.5625rem;
+      }
+    }
+
+    .nav_toggle_text {
+      font-weight: inherit;
+    }
+
+    .nav_toggle_icon {
+      position: relative;
+      width: var(--_line);
+      height: 0.84375rem;
+      &::before,
+      &::after {
+        content: "";
+        position: absolute;
+        inset-inline-start: 0;
+        width: 100%;
+        height: 0.09375rem;
+        background-color: currentcolor;
+      }
+      &::before {
+        top: 0;
+      }
+      &::after {
+        bottom: 0;
+        width: var(--_line-short);
+        transition: width var(--button-duration) var(--button-ease);
+      }
+      @media (hover: hover) {
+        .nav_toggle:hover &::after {
+          width: 100%;
+        }
+      }
+    }
+
+    .nav_menu {
+      --_padding: 2rem;
+      --_link-gap: 1.5rem;
+      --_detail-gap: 0.75rem;
+      position: fixed;
+      inset: 1rem 1rem auto auto;
+      width: min(37.5rem, 100% - 2rem);
+      max-width: none;
+      max-height: calc(100dvh - 2rem);
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: var(--radius-large);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      opacity: 0;
+      scale: 0.96;
+      transform-origin: top right;
+      transition:
+        opacity var(--button-duration) var(--button-ease),
+        scale var(--button-duration) var(--button-ease),
+        display var(--button-duration) allow-discrete,
+        overlay var(--button-duration) allow-discrete;
+
+      @media (width >= 48rem) {
+        --_link-gap: 2rem;
+        --_detail-gap: 1rem;
+      }
+
+      &[open] {
+        opacity: 1;
+        scale: 1;
+        @starting-style {
+          opacity: 0;
+          scale: 0.96;
+        }
+      }
+
+      &::backdrop {
+        background-color: color-mix(in lab, black 60%, transparent);
+        opacity: 0;
+        transition: opacity var(--button-duration) var(--button-ease);
+      }
+      &[open]::backdrop {
+        opacity: 1;
+        @starting-style {
+          opacity: 0;
+        }
+      }
+    }
+
+    .nav_menu_inner {
+      display: flex;
+      flex-direction: column;
+      gap: var(--_padding);
+      padding: var(--_padding);
+    }
+
+    .nav_menu_top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .nav_menu_label {
+      color: var(--text-2);
+    }
+
+    .nav_close {
+      --_size: 2.5rem;
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      text-box: normal;
+      @media (width >= 48rem) {
+        --_size: 3.5rem;
+      }
+    }
+
+    .nav_close_icon {
+      position: relative;
+      isolation: isolate;
+      display: grid;
+      place-items: center;
+      width: var(--_size);
+      height: var(--_size);
+      font-size: calc(var(--_size) / 6);
+      border: var(--border-width) solid var(--background-3);
+      border-radius: var(--radius-round);
+      overflow: clip;
+      transition: scale var(--hover-duration) var(--hover-ease);
+      &::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background-color: var(--background-3);
+        border-radius: inherit;
+        scale: 0;
+        transition: scale var(--button-duration) var(--button-ease);
+      }
+      @media (hover: hover) {
+        .nav_close:hover &::before {
+          scale: 1;
+        }
+      }
+      .nav_close:active & {
+        scale: 0.96;
+      }
+    }
+
+    .nav_links {
+      display: flex;
+      flex-direction: column;
+      align-items: start;
+      gap: var(--_link-gap);
+      text-box: normal;
+    }
+
+    .nav_link,
+    .nav_detail {
+      display: block;
+      width: fit-content;
+    }
+
+    .nav_languages {
+      display: flex;
+      gap: var(--_detail-gap) var(--_link-gap);
+      text-box: normal;
+      font-weight: var(--primary-medium);
+    }
+
+    .nav_menu_bottom {
+      display: flex;
+      flex-direction: column;
+      gap: var(--_padding);
+      text-box: normal;
+      font-weight: var(--primary-medium);
+      @media (width >= 48rem) {
+        flex-direction: row;
+        align-items: end;
+        justify-content: space-between;
+      }
+    }
+
+    .nav_details {
+      display: flex;
+      flex-direction: column;
+      gap: var(--_detail-gap);
+    }
+  }
+</style>

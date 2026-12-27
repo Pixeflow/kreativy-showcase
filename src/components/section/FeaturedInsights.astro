@@ -1,0 +1,56 @@
+---
+import type { ComponentProps } from "astro/types";
+import Section from "@/components/wrapper/Section.astro";
+import { slotContent } from "@/utils/slots.ts";
+import { getI18n } from "@/i18n/index.ts";
+
+type Props = Pick<ComponentProps<typeof Section>, "render" | "id">;
+
+const { t } = getI18n(Astro.currentLocale);
+const { render = true, ...rest } = Astro.props;
+
+const content = await slotContent(Astro.slots);
+---
+
+<Section
+  render={render && Boolean(content)}
+  theme="dark"
+  paddingTop="none"
+  paddingBottom="none"
+  containerClass="width-full max-width-full"
+  {...rest}
+>
+  <h2 class="sr-only">{t("Featured insights")}</h2>
+  <div class="featured-insights_wrap">
+    <Fragment set:html={content} />
+  </div>
+</Section>
+
+<script>
+  import { gsap, MOTION, reveal } from "@/utils/motion.ts";
+
+  for (const wrap of document.querySelectorAll<HTMLElement>(
+    ".featured-insights_wrap",
+  )) {
+    gsap.matchMedia().add(MOTION, () => {
+      reveal(wrap.querySelectorAll(".featured-insight_content > *"));
+    });
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    .featured-insights_wrap {
+      display: grid;
+      width: 100%;
+
+      @media (width >= 64rem) {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      > :first-child {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+</style>

@@ -1,0 +1,190 @@
+---
+import type { ComponentProps } from "astro/types";
+import Section from "@/components/wrapper/Section.astro";
+import { slotContent } from "@/utils/slots.ts";
+import { getI18n } from "@/i18n/index.ts";
+
+type Props = Pick<ComponentProps<typeof Section>, "render" | "id"> & {
+  /** Accessible label. Defaults to `Kreativy in numbers`. */
+  label?: string;
+};
+
+const { t } = getI18n(Astro.currentLocale);
+const {
+  render = true,
+  label = t("Kreativy in numbers"),
+  ...rest
+} = Astro.props;
+
+const content = await slotContent(Astro.slots);
+---
+
+<Section
+  render={render && Boolean(content)}
+  theme="dark"
+  paddingTop="none"
+  paddingBottom="none"
+  containerClass="width-full max-width-full"
+  {...rest}
+>
+  <div class="stats_wrap">
+    <h2 class="sr-only">{label}</h2>
+    <div class="stats_stage">
+      <div class="stats_list">
+        <Fragment set:html={content} />
+      </div>
+      <div class="stats_progress" aria-hidden="true">
+        <div class="stats_fill"></div>
+      </div>
+    </div>
+  </div>
+</Section>
+
+<script>
+  import { gsap, MOTION, reveal } from "@/utils/motion.ts";
+
+  const WIDE = `${MOTION} and (width >= 64rem) and (height >= 40rem)`;
+  const NARROW = `${MOTION} and (width < 64rem)`;
+
+  for (const wrap of document.querySelectorAll<HTMLElement>(".stats_wrap")) {
+    const list = wrap.querySelector<HTMLElement>(".stats_list");
+    const fill = wrap.querySelector<HTMLElement>(".stats_fill");
+    const items = [...wrap.querySelectorAll<HTMLElement>(".stat_wrap")];
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (!list || !fill || !first || !last) continue;
+
+    const media = gsap.matchMedia();
+
+    media.add(WIDE, () => {
+      wrap.classList.add("pinned");
+      const travel = () => last.offsetLeft - first.offsetLeft;
+      const measure = () =>
+        wrap.style.setProperty("--stats-travel", `${travel() * 0.6}px`);
+      const activate = (amount: number) => {
+        const current = Math.round(amount * (items.length - 1));
+        items.forEach((item, index) =>
+          item.classList.toggle("active", index === current),
+        );
+      };
+      measure();
+      activate(0);
+
+      gsap
+        .timeline({
+          defaults: { ease: "none", duration: 1 },
+          scrollTrigger: {
+            trigger: wrap,
+            start: "top top",
+            end: "bottom bottom",
+            scrub: true,
+            invalidateOnRefresh: true,
+            onRefreshInit: measure,
+            onUpdate: (self) => activate(self.progress),
+          },
+        })
+        .to(list, { x: () => -travel() }, 0)
+        .fromTo(fill, { scaleX: 1 / items.length }, { scaleX: 1 }, 0);
+
+      return () => {
+        wrap.classList.remove("pinned");
+        wrap.style.removeProperty("--stats-travel");
+      };
+    });
+
+    media.add(NARROW, () => reveal(items));
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    .stats_wrap {
+      --_inset: max(var(--site-margin), (100vw - var(--max-width-main)) / 2);
+      width: 100%;
+
+      &.pinned {
+        height: calc(max(100svh, 40rem) + var(--stats-travel, 0px));
+      }
+    }
+
+    .stats_stage {
+      --_padding: 1rem;
+      padding-block: var(--_padding);
+      padding-inline: var(--_inset);
+      overflow: clip;
+
+      .pinned > & {
+        position: sticky;
+        top: 0;
+        display: flex;
+        align-items: center;
+        height: max(100svh, 40rem);
+        padding-block: 0;
+      }
+    }
+
+    .stats_list {
+      display: grid;
+
+      > * {
+        --_item-padding: 2.5rem;
+        padding-block: var(--_item-padding);
+
+        &:not(:last-child) {
+          border-bottom: var(--border-width) solid var(--border);
+        }
+      }
+
+      @media (width >= 48rem) {
+        .stats_wrap:not(.pinned) & {
+          --_column-gap: 3rem;
+          grid-template-columns: 1fr 1fr;
+          column-gap: var(--_column-gap);
+        }
+      }
+
+      .pinned & {
+        --_list-gap: 10.5rem;
+        display: flex;
+        gap: var(--_list-gap);
+        width: max-content;
+        min-height: 33.25rem;
+
+        > * {
+          width: 30rem;
+          padding-block: 0;
+          border-bottom: 0;
+
+          &:not(.active) {
+            > :first-child {
+              color: color-mix(in lab, var(--text) 45%, var(--background));
+            }
+            > :last-child {
+              opacity: 0;
+            }
+          }
+        }
+      }
+    }
+
+    .stats_progress {
+      display: none;
+
+      .pinned & {
+        display: block;
+        position: absolute;
+        inset-inline-end: var(--_inset);
+        bottom: calc(50% - 16.625rem);
+        width: 23.6875rem;
+        height: 0.25rem;
+        background-color: var(--border);
+      }
+    }
+
+    .stats_fill {
+      height: 100%;
+      background-color: var(--text);
+      transform-origin: left;
+    }
+  }
+</style>

@@ -1,0 +1,25 @@
+{
+  "title": "Sportly",
+  "text": "Sportly is a Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+  "categories": [
+    "branding-design",
+    "website-design",
+    "app-design",
+    "development"
+  ],
+  "image": "../../assets/images/projects/sportly.webp",
+  "imageAlt": "Sportly activity dashboard on a laptop",
+  "order": 4,
+  "hero": {
+    "image": "../../assets/images/projects/sportly.webp",
+    "alt": "Sportly activity dashboard on a laptop",
+    "fr": {
+      "alt": "Tableau de bord d’activité Sportly sur un ordinateur portable"
+    }
+  },
+  "fr": {
+    "title": "Sportly",
+    "text": "Sportly est un Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+    "imageAlt": "Tableau de bord d’activité Sportly sur un ordinateur portable"
+  }
+}

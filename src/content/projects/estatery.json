@@ -1,0 +1,29 @@
+{
+  "title": "Estatery",
+  "text": "Estatery is a Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+  "categories": [
+    "branding-design",
+    "website-design",
+    "app-design",
+    "development"
+  ],
+  "image": "../../assets/images/projects/estatery.webp",
+  "imageAlt": "Hands holding a phone with an Estatery property page",
+  "cover": "../../assets/images/projects/estatery.webp",
+  "coverAlt": "Hands holding a phone with an Estatery property page",
+  "order": 3,
+  "featuredOrder": 4,
+  "hero": {
+    "image": "../../assets/images/projects/estatery.webp",
+    "alt": "Hands holding a phone with an Estatery property page",
+    "fr": {
+      "alt": "Mains tenant un téléphone affichant une annonce Estatery"
+    }
+  },
+  "fr": {
+    "title": "Estatery",
+    "text": "Estatery est un Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+    "imageAlt": "Mains tenant un téléphone affichant une annonce Estatery",
+    "coverAlt": "Mains tenant un téléphone affichant une annonce Estatery"
+  }
+}

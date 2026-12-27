@@ -1,0 +1,76 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"li"> & {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** Heading text. */
+  heading: string;
+  /** Body text. */
+  text?: string;
+};
+
+const {
+  render = true,
+  heading,
+  text,
+  class: className,
+  ...rest
+} = Astro.props;
+---
+
+{render && heading && (
+  <li class:list={["process-step_wrap", className]} {...rest}>
+    <h3 class="process-step_title text-style-xlarge">{heading}</h3>
+    {text && <p class="process-step_text text-style-main">{text}</p>}
+  </li>
+)}
+
+<style is:global>
+  @layer components {
+    .process-step_wrap {
+      --_gap: 1rem;
+      --_padding: 2rem;
+      --_number: 3rem;
+      display: grid;
+      gap: var(--_gap);
+      padding-block: var(--_padding);
+      border-bottom: var(--border-width) solid var(--border);
+      counter-increment: process-step;
+
+      &:first-child {
+        padding-top: 0;
+      }
+      @media (width >= 64rem) {
+        --_gap: 2rem;
+        --_padding: 3.5rem;
+        --_number: 4.5rem;
+        grid-template-columns: 660fr 652fr;
+      }
+    }
+
+    .process-step_title,
+    .process-step_text {
+      text-box: normal;
+    }
+
+    .process-step_title {
+      display: grid;
+      grid-template-columns: var(--_number) 1fr;
+
+      &::before {
+        content: counter(process-step) ".";
+        text-align: center;
+      }
+    }
+
+    .process-step_text {
+      padding-inline-start: var(--_number);
+      color: var(--text-2);
+
+      @media (width >= 64rem) {
+        padding-inline-start: 0;
+      }
+    }
+  }
+</style>

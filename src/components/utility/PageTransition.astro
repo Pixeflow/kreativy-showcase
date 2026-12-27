@@ -1,0 +1,187 @@
+---
+interface Props {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** Color theme of element and its children. */
+  theme?: "light" | "dark";
+}
+
+const { render = true, theme = "dark" } = Astro.props;
+
+const strips = Array.from({ length: 15 });
+---
+
+{render && (
+  <Fragment>
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        let arriving = false;
+        try {
+          arriving = sessionStorage.getItem("transition") === "on";
+          sessionStorage.removeItem("transition");
+          if (arriving) sessionStorage.setItem("intro", "seen");
+        } catch {}
+        const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (!arriving || still) return;
+        root.classList.add("arriving", "loading");
+        setTimeout(() => {
+          if (!root.classList.contains("loading")) return;
+          root.classList.remove("arriving", "loading");
+          dispatchEvent(new Event("intro:open"));
+        }, 4000);
+      })();
+    </script>
+    <div
+      class:list={["page-transition_wrap", `theme-${theme}`]}
+      aria-hidden="true"
+    >
+      {strips.map(() => (
+        <div class="page-transition_strip" />
+      ))}
+    </div>
+  </Fragment>
+)}
+
+<script>
+  import { gsap, MOTION } from "@/utils/motion.ts";
+
+  const root = document.documentElement;
+  const cover = document.querySelector<HTMLElement>(".page-transition_wrap");
+
+  if (cover) {
+    const motion = window.matchMedia(MOTION);
+    const strips = () =>
+      gsap.utils
+        .toArray<HTMLElement>(".page-transition_strip", cover)
+        .filter((strip) => strip.offsetWidth > 0);
+    let leaving: gsap.core.Timeline | undefined;
+    let rescue: number | undefined;
+
+    const reset = () => {
+      window.clearTimeout(rescue);
+      leaving?.kill();
+      leaving = undefined;
+      root.classList.remove("leaving");
+      gsap.set(cover.children, { clearProps: "all" });
+      try {
+        sessionStorage.removeItem("transition");
+      } catch {
+        return;
+      }
+    };
+
+    const leave = (href: string) => {
+      root.classList.add("leaving");
+      leaving = gsap
+        .timeline({
+          onComplete: () => {
+            try {
+              sessionStorage.setItem("transition", "on");
+            } finally {
+              rescue = window.setTimeout(reset, 8000);
+              window.location.assign(href);
+            }
+          },
+        })
+        .fromTo(
+          strips(),
+          { scaleX: 0, transformOrigin: "left" },
+          {
+            scaleX: 1,
+            duration: 0.4,
+            ease: "power2.inOut",
+            stagger: { amount: 0.3 },
+          },
+        );
+    };
+
+    if (root.classList.contains("arriving")) {
+      gsap
+        .timeline({
+          onComplete: () => {
+            root.classList.remove("arriving");
+            gsap.set(cover.children, { clearProps: "all" });
+          },
+        })
+        .to(strips(), {
+          scaleX: 0,
+          duration: 0.5,
+          ease: "power2.inOut",
+          stagger: { amount: 0.4 },
+        })
+        .call(
+          () => {
+            root.classList.remove("loading");
+            window.dispatchEvent(new Event("intro:open"));
+          },
+          undefined,
+          0.15,
+        );
+    }
+
+    document.addEventListener("click", (event) => {
+      if (event.defaultPrevented || event.button !== 0) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return;
+      }
+      const target = event.target;
+      const link =
+        target instanceof Element
+          ? target.closest<HTMLAnchorElement>("a[href]")
+          : null;
+      if (!link || link.hasAttribute("download")) return;
+      if (link.target && link.target !== "_self") return;
+
+      const url = new URL(link.href);
+      if (url.origin !== window.location.origin) return;
+      if (/\.(?!html$)\w+$/.test(url.pathname)) return;
+      const samePage =
+        url.pathname === window.location.pathname &&
+        url.search === window.location.search;
+      if (samePage && link.href.includes("#")) return;
+      if (!motion.matches) return;
+
+      event.preventDefault();
+      if (!leaving) leave(link.href);
+    });
+
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) reset();
+    });
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    .page-transition_wrap {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background-color: transparent;
+
+      .leaving &,
+      .arriving & {
+        display: flex;
+      }
+    }
+
+    .page-transition_strip {
+      --_overlap: -0.0625rem;
+      flex: 1;
+      margin-inline-end: var(--_overlap);
+      background-color: var(--background);
+      transform-origin: right;
+
+      &:nth-child(n + 9) {
+        display: none;
+      }
+      @media (width >= 48rem) {
+        &:nth-child(n + 9) {
+          display: block;
+        }
+      }
+    }
+  }
+</style>

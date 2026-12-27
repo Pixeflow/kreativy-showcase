@@ -1,0 +1,211 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import Button from "@/components/Button.astro";
+import Img from "@/components/media/Img.astro";
+import { getI18n } from "@/i18n/index.ts";
+
+type Props = HTMLAttributes<"article"> & {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** Post title. */
+  heading: string;
+  /** Reading time. */
+  duration?: string;
+  /** Publish date. */
+  date?: string;
+  /** Post image. */
+  image?: ImageMetadata;
+  /** Alt text. Omit for decorative images. */
+  imageAlt?: string;
+  /** Post URL. */
+  href?: string;
+  /** Card size. Defaults to `small`. */
+  variant?: "small" | "large";
+};
+
+const { t } = getI18n(Astro.currentLocale);
+const {
+  render = true,
+  heading,
+  duration,
+  date,
+  image,
+  imageAlt,
+  href = "#",
+  variant = "small",
+  class: className,
+  ...rest
+} = Astro.props;
+---
+
+{render && heading && (
+  <article class:list={["featured-insight_wrap", variant, className]} {...rest}>
+    <div class="featured-insight_media">
+      {image && (
+        <Img
+          src={image}
+          alt={imageAlt}
+          variant="constrained"
+          sizes={variant === "large" ? "100vw" : "(width >= 64rem) 34vw, 100vw"}
+          loading={variant === "large" ? "eager" : "lazy"}
+          fetchPriority={variant === "large" ? "high" : "auto"}
+          fill
+        />
+      )}
+    </div>
+    <div class="featured-insight_content">
+      <h3
+        class:list={[
+          "featured-insight_title",
+          variant === "large" ? "text-style-h4" : "text-style-large",
+        ]}
+      >
+        {heading}
+      </h3>
+      {(duration || date) && (
+        <div
+          class:list={[
+            "featured-insight_meta",
+            variant === "large" ? "text-style-main" : "text-style-small",
+          ]}
+        >
+          {duration && <span>{duration}</span>}
+          {date && <span>{date}</span>}
+        </div>
+      )}
+    </div>
+    <div class="featured-insight_action">
+      <Button
+        href={href}
+        emphasis="secondary"
+        size={variant === "large" ? "medium" : "small"}
+      >
+        {t("READ MORE")}<span class="sr-only">: {heading}</span>
+      </Button>
+    </div>
+  </article>
+)}
+
+<style is:global>
+  @layer components {
+    .featured-insight_wrap {
+      position: relative;
+      isolation: isolate;
+      display: flex;
+      flex-direction: column;
+      min-height: 26rem;
+      padding: var(--site-margin);
+      overflow: clip;
+
+      &.large {
+        --_large-gap: 2rem;
+        --_inset: max(var(--site-margin), (100vw - var(--max-width-main)) / 2);
+        justify-content: end;
+        gap: var(--_large-gap);
+        min-height: 38.4375rem;
+        padding-inline: var(--_inset);
+
+        @media (width >= 64rem) {
+          min-height: max(53.125rem, 59vw);
+        }
+      }
+      &.small {
+        @media (width >= 64rem) {
+          --_small-padding: 2rem;
+          min-height: max(39.0625rem, 43.4vw);
+          padding: var(--_small-padding);
+        }
+      }
+    }
+
+    .featured-insight_media {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      scale: 1;
+      transition: scale 1.2s var(--button-ease);
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-color: color-mix(in lab, var(--background) 60%, transparent);
+      }
+      @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+        .featured-insight_wrap:hover > & {
+          scale: 1.05;
+        }
+      }
+    }
+
+    .featured-insight_content {
+      --_content-gap: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_content-gap);
+
+      .small > & {
+        flex: 1;
+        justify-content: space-between;
+      }
+    }
+
+    .featured-insight_title,
+    .featured-insight_meta {
+      text-box: normal;
+    }
+
+    .featured-insight_title {
+      .large > * > & {
+        max-width: 16.5em;
+      }
+    }
+
+    .featured-insight_meta {
+      --_meta-gap: 1.5rem;
+      display: flex;
+      gap: var(--_meta-gap);
+      color: var(--text-2);
+
+      .large > * > & > :last-child:not(:first-child) {
+        --_line-padding: 1.5rem;
+        padding-inline-start: var(--_line-padding);
+        border-inline-start: var(--border-width) solid var(--text);
+      }
+    }
+
+    .featured-insight_action {
+      .large > & {
+        @media (width >= 64rem) {
+          position: absolute;
+          top: var(--site-margin);
+          inset-inline-end: var(--_inset);
+        }
+      }
+      .small > & {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        opacity: 0;
+        transition: opacity var(--button-duration) var(--button-ease);
+
+        &:has(:focus-visible) {
+          opacity: 1;
+        }
+        @media (hover: hover) {
+          .featured-insight_wrap:hover > & {
+            opacity: 1;
+          }
+        }
+      }
+
+      /* The whole card is the link. */
+      .small > & > a::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+      }
+    }
+  }
+</style>

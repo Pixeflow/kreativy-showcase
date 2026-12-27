@@ -1,0 +1,29 @@
+{
+  "title": "Weave Inc.",
+  "text": "Weave is a Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+  "categories": [
+    "branding-design",
+    "website-design",
+    "app-design",
+    "development"
+  ],
+  "image": "../../assets/images/projects/weave.webp",
+  "imageAlt": "Weave report dashboard on a laptop",
+  "cover": "../../assets/images/projects/covers/weave.webp",
+  "coverAlt": "Weave logo on dark green",
+  "order": 1,
+  "featuredOrder": 3,
+  "hero": {
+    "image": "../../assets/images/projects/covers/weave.webp",
+    "alt": "Weave logo on dark green",
+    "fr": {
+      "alt": "Logo Weave sur fond vert foncé"
+    }
+  },
+  "fr": {
+    "title": "Weave Inc.",
+    "text": "Weave est un Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+    "imageAlt": "Tableau de bord de rapports Weave sur un ordinateur portable",
+    "coverAlt": "Logo Weave sur fond vert foncé"
+  }
+}

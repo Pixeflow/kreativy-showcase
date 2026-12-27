@@ -1,0 +1,71 @@
+---
+import Layout from "@/layouts/BaseLayout.astro";
+import PageHero from "@/components/section/PageHero.astro";
+import Figure from "@/components/item/Figure.astro";
+import Projects from "@/components/section/Projects.astro";
+import Project from "@/components/item/Project.astro";
+import ProjectList from "@/components/section/ProjectList.astro";
+import ProjectRow from "@/components/item/ProjectRow.astro";
+import Mentions from "@/components/section/Mentions.astro";
+import MentionGroup from "@/components/item/MentionGroup.astro";
+import { MENTIONS } from "@/data/mentions.ts";
+import { getFeaturedProjects, getProjects } from "@/utils/content.ts";
+import { getI18n, localePaths } from "@/i18n/index.ts";
+
+export const getStaticPaths = () => localePaths();
+
+const { locale, t, localize } = getI18n(Astro.currentLocale);
+
+const projects = await getProjects(locale);
+const [featured] = await getFeaturedProjects(locale);
+---
+
+<Layout
+  title={t("Projects")}
+  description={t("Browse the branding, website, app, and development projects Kreativy has designed and built, along with the awards and mentions they have earned.")}
+>
+  <!-- hero -->
+  <PageHero
+    heading={t("Our Projects.")}
+    text={t("Together, we turn the blank canvas into a masterpiece, your brand into a sensation, and your website into an experience.")}
+    cursorLabel={t("Scroll")}
+    contentAlign="end"
+    wide
+  >
+    <Figure heading="55" text={t("Completed Projects")} />
+    <Figure heading="25" text={t("Awards and Featured")} />
+  </PageHero>
+  <!-- featured project -->
+  <Projects id="featured" label={t("Featured project")}>
+    {featured && (
+      <Project
+        heading={featured.heading}
+        text={featured.text}
+        tags={featured.tags}
+        image={featured.cover ?? featured.image}
+        imageAlt={featured.cover ? featured.coverAlt : featured.imageAlt}
+        logo={featured.logo}
+        buttonHref={featured.href}
+      />
+    )}
+  </Projects>
+  <!-- all projects -->
+  <ProjectList id="projects" heading={t("All Projects")}>
+    {projects.map(({ heading, text, tags, image, imageAlt, href }) => (
+      <ProjectRow
+        heading={heading}
+        text={text}
+        tags={tags}
+        image={image}
+        imageAlt={imageAlt}
+        href={href}
+      />
+    ))}
+  </ProjectList>
+  <!-- awards -->
+  <Mentions id="awards" heading={t("Awards & Mentions")}>
+    {localize(MENTIONS).map((group) => (
+      <MentionGroup {...group} />
+    ))}
+  </Mentions>
+</Layout>

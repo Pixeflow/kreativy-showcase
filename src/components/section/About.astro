@@ -1,0 +1,151 @@
+---
+import type { ComponentProps } from "astro/types";
+import Section from "@/components/wrapper/Section.astro";
+import { CONTACT_EMAIL, CONTACT_PHONE } from "@/consts.ts";
+import { getI18n } from "@/i18n/index.ts";
+
+type Props = Pick<ComponentProps<typeof Section>, "render" | "theme" | "id"> & {
+  /** Body text. */
+  text: string;
+  /** Text before the location link. */
+  locationText?: string;
+  /** Location link label. */
+  locationLabel?: string;
+  /** Location link URL. */
+  locationHref?: string;
+  /** Page link label. */
+  linkLabel?: string;
+  /** Page link URL. */
+  linkHref?: string;
+};
+
+const { t } = getI18n(Astro.currentLocale);
+const {
+  render = true,
+  theme = "light",
+  text,
+  locationText,
+  locationLabel,
+  locationHref = "#",
+  linkLabel,
+  linkHref = "#",
+  ...rest
+} = Astro.props;
+---
+
+<Section
+  render={render && Boolean(text)}
+  theme={theme}
+  aria-label={t("About")}
+  {...rest}
+>
+  <div class="about_wrap">
+    <p class="about_text text-style-xlarge">{text}</p>
+    <div class="about_details text-style-main">
+      <ul class="about_list">
+        {locationLabel && (
+          <li>
+            {locationText}{" "}
+            <a class="about_link link-underline always" href={locationHref}>
+              {locationLabel}
+            </a>
+          </li>
+        )}
+        {linkLabel && (
+          <li>
+            <a class="about_link link-underline always" href={linkHref}>
+              {linkLabel}
+            </a>
+          </li>
+        )}
+      </ul>
+      <ul class="about_list">
+        <li>
+          <a
+            class="about_link link-underline always"
+            href={`mailto:${CONTACT_EMAIL}`}
+          >
+            {CONTACT_EMAIL}
+          </a>
+        </li>
+        <li>
+          <a
+            class="about_link link-underline always"
+            href={`tel:${CONTACT_PHONE.replace(/\s/g, "")}`}
+          >
+            {CONTACT_PHONE}
+          </a>
+        </li>
+      </ul>
+    </div>
+  </div>
+</Section>
+
+<script>
+  import { gsap, MOTION, revealWords } from "@/utils/motion.ts";
+
+  for (const about of document.querySelectorAll<HTMLElement>(".about_wrap")) {
+    const text = about.querySelector<HTMLElement>(".about_text");
+    const details = about.querySelector<HTMLElement>(".about_details");
+    if (!text || !details) continue;
+
+    gsap.matchMedia().add(MOTION, () => {
+      const revert = revealWords(text);
+
+      gsap.from(details.querySelectorAll("li"), {
+        y: 24,
+        opacity: 0,
+        duration: 1.2,
+        ease: "expo.out",
+        stagger: 0.08,
+        scrollTrigger: { trigger: details, start: "top 95%", once: true },
+      });
+
+      return revert;
+    });
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    .about_wrap {
+      display: flex;
+      flex-direction: column;
+      gap: var(--section-space-small);
+      width: 100%;
+    }
+
+    .about_text,
+    .about_details {
+      text-box: normal;
+    }
+
+    .about_details {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-4);
+
+      @media (width >= 48rem) {
+        flex-direction: row;
+      }
+    }
+
+    .about_list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+
+      @media (width >= 48rem) {
+        &:last-child {
+          align-items: end;
+        }
+      }
+    }
+
+    .about_link {
+      display: inline-block;
+      font-weight: var(--primary-medium);
+    }
+  }
+</style>

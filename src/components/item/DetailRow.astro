@@ -1,0 +1,92 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { slotContent } from "@/utils/slots.ts";
+
+type Props = HTMLAttributes<"div"> & {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** Label on the left. */
+  heading: string;
+  /** Body text. */
+  text?: string;
+  /** Where the content starts. Defaults to `near`. */
+  variant?: "near" | "middle" | "far";
+};
+
+const {
+  render = true,
+  heading,
+  text,
+  variant = "near",
+  class: className,
+  ...rest
+} = Astro.props;
+
+const content = await slotContent(Astro.slots);
+---
+
+{render && heading && (
+  <div class:list={["detail-row_wrap", variant, className]} {...rest}>
+    <h2 class="detail-row_title text-style-large">{heading}</h2>
+    <div class="detail-row_content">
+      {text && <p class="detail-row_text text-style-xlarge">{text}</p>}
+      {content && <Fragment set:html={content} />}
+    </div>
+  </div>
+)}
+
+<style is:global>
+  @layer components {
+    .detail-row_wrap {
+      --_gap: 2rem;
+      display: grid;
+      gap: var(--_gap);
+      width: 100%;
+
+      @media (width >= 64rem) {
+        --_gap: 0;
+
+        &.near {
+          grid-template-columns: 321fr 1023fr;
+        }
+        &.middle {
+          grid-template-columns: 401fr 943fr;
+        }
+        &.far {
+          grid-template-columns: 831fr 513fr;
+        }
+      }
+    }
+
+    .detail-row_title,
+    .detail-row_text {
+      text-box: normal;
+    }
+
+    .detail-row_title {
+      --_end: 3rem;
+      padding-inline-end: var(--_end);
+      color: color-mix(in lab, var(--text) 65%, var(--background));
+    }
+
+    .detail-row_content {
+      --_content-gap: 2.5rem;
+
+      .middle > & {
+        --_content-gap: 0rem;
+      }
+      display: flex;
+      flex-direction: column;
+      gap: var(--_content-gap);
+
+      @media (width >= 64rem) {
+        &:not(.middle > &) {
+          --_content-gap: 3rem;
+        }
+        .far > & {
+          --_content-gap: 6.5rem;
+        }
+      }
+    }
+  }
+</style>

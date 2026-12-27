@@ -1,0 +1,238 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import arrow from "@/assets/icons/arrow-up-right.svg";
+import Icon from "@/components/media/Icon.astro";
+import Img from "@/components/media/Img.astro";
+
+type Props = HTMLAttributes<"article"> & {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** Post title. */
+  heading: string;
+  /** Reading time. */
+  duration?: string;
+  /** Publish date. */
+  date?: string;
+  /** Post image. */
+  image?: ImageMetadata;
+  /** Alt text. Omit for decorative images. */
+  imageAlt?: string;
+  /** Post URL. */
+  href?: string;
+};
+
+const {
+  render = true,
+  heading,
+  duration,
+  date,
+  image,
+  imageAlt,
+  href = "#",
+  class: className,
+  ...rest
+} = Astro.props;
+---
+
+{render && heading && (
+  <article class:list={["insight_wrap", className]} {...rest}>
+    <div class="insight_layout">
+      <div class="insight_visual">
+        {image && (
+          <Img
+            src={image}
+            alt={imageAlt}
+            variant="constrained"
+            sizes="(width >= 48rem) 24vw, 100vw"
+            fill
+          />
+        )}
+      </div>
+      <div class="insight_content">
+        <h3 class="insight_title text-style-main">
+          <a class="insight_link" href={href}>{heading}</a>
+        </h3>
+        {(duration || date) && (
+          <div class="insight_meta text-style-small">
+            {duration && <span>{duration}</span>}
+            {date && <span>{date}</span>}
+          </div>
+        )}
+      </div>
+      <span class="insight_arrow" aria-hidden="true">
+        <Icon class="insight_icon" src={arrow} />
+      </span>
+    </div>
+  </article>
+)}
+
+<style is:global>
+  @layer components {
+    .insight_wrap {
+      --_padding-top: 0rem;
+      --_padding-bottom: 2rem;
+      container-type: inline-size;
+      position: relative;
+      padding-block: var(--_padding-top) var(--_padding-bottom);
+      border-bottom: var(--border-width) solid var(--border);
+
+      @media (width >= 48rem) {
+        --_padding-top: 2rem;
+      }
+    }
+
+    .insight_layout {
+      --_gap: 1.5rem;
+      --_visual-width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_gap);
+
+      @media (width >= 48rem) {
+        --_gap: 2rem;
+        --_visual-width: 23.66cqi;
+        flex-direction: row;
+      }
+      @media (width >= 64rem) {
+        --_gap: 3.5rem;
+      }
+    }
+
+    .insight_visual {
+      position: relative;
+      flex: none;
+      width: var(--_visual-width);
+      aspect-ratio: 327 / 200;
+      background-color: var(--background-2);
+      overflow: clip;
+
+      @media (width >= 48rem) {
+        aspect-ratio: 318 / 199;
+      }
+    }
+
+    .insight_content {
+      --_content-gap: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--_content-gap);
+
+      @media (width >= 48rem) {
+        flex: 0 1 63.84cqi;
+      }
+      @media (width >= 64rem) {
+        --_content-gap: 3.5rem;
+      }
+    }
+
+    .insight_title {
+      text-box: normal;
+
+      @media (width >= 48rem) {
+        font-size: var(--text-xlarge);
+        line-height: var(--text-xlarge-line-height);
+        letter-spacing: var(--text-xlarge-letter-spacing);
+      }
+    }
+
+    .insight_link {
+      color: inherit;
+      text-decoration: none;
+
+      /* The whole row is the link. */
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+      }
+      &:focus-visible {
+        outline: none;
+
+        &::after {
+          outline: var(--focus-width) solid var(--text);
+          outline-offset: var(--focus-offset);
+        }
+      }
+    }
+
+    .insight_meta {
+      --_meta-gap: 1.5rem;
+      display: flex;
+      gap: var(--_meta-gap);
+      color: var(--text-2);
+      text-box: normal;
+    }
+
+    .insight_arrow {
+      --_size: 3.5rem;
+      position: relative;
+      isolation: isolate;
+      display: none;
+      flex: none;
+      place-items: center;
+      width: var(--_size);
+      height: var(--_size);
+      margin-inline-start: auto;
+      border: var(--border-width) solid var(--text);
+      border-radius: var(--radius-round);
+      overflow: clip;
+      transition: color var(--button-duration) var(--button-ease);
+
+      &::before {
+        content: "";
+        position: absolute;
+        inset: calc(var(--border-width) * -1);
+        z-index: -1;
+        background-color: var(--text);
+        border-radius: inherit;
+        scale: 0;
+        transition: scale var(--button-duration) var(--button-ease);
+      }
+      @media (width >= 48rem) {
+        display: grid;
+      }
+    }
+
+    .insight_arrow .insight_icon {
+      --_size: 1.5rem;
+    }
+
+    /* With a mouse the image waits out of sight and slides in, moving the text
+       aside. The text keeps its width, so no line breaks anew on the way.
+       Opening is slower than closing. */
+    @media (hover: hover) and (width >= 64rem) {
+      .insight_visual,
+      .insight_content {
+        --_shift: calc((var(--_visual-width) + var(--_gap)) * -1);
+        translate: var(--_shift) 0;
+        transition:
+          translate 0.4s ease,
+          opacity 0.2s ease;
+      }
+
+      .insight_visual {
+        opacity: 0;
+      }
+
+      .insight_wrap:is(:hover, :has(:focus-visible)) {
+        .insight_visual,
+        .insight_content {
+          opacity: 1;
+          translate: 0 0;
+          transition:
+            translate 0.8s ease,
+            opacity 0.4s ease;
+        }
+        .insight_arrow {
+          color: var(--background);
+
+          &::before {
+            scale: 1;
+          }
+        }
+      }
+    }
+  }
+</style>

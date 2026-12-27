@@ -1,0 +1,263 @@
+---
+import type { ComponentProps } from "astro/types";
+import Section from "@/components/wrapper/Section.astro";
+import { slotContent } from "@/utils/slots.ts";
+
+type Props = Pick<ComponentProps<typeof Section>, "render" | "theme" | "id"> & {
+  /** Heading text. */
+  heading: string;
+  /**
+   * Seconds each testimonial stays up.
+   *
+   * @min 2
+   */
+  duration?: number;
+};
+
+const {
+  render = true,
+  theme = "light",
+  heading,
+  duration = 6,
+  ...rest
+} = Astro.props;
+
+const content = await slotContent(Astro.slots);
+---
+
+<Section render={render && Boolean(content)} theme={theme} {...rest}>
+  <div class="testimonials_wrap" data-duration={duration}>
+    <h2 class="testimonials_title text-style-h3">{heading}</h2>
+    <div class="testimonials_layout">
+      <div class="testimonials_nav"></div>
+      <div class="testimonials_list">
+        <Fragment set:html={content} />
+      </div>
+    </div>
+  </div>
+</Section>
+
+<script>
+  import { gsap, MOTION, SplitText } from "@/utils/motion.ts";
+
+  for (const wrap of document.querySelectorAll<HTMLElement>(
+    ".testimonials_wrap",
+  )) {
+    const layout = wrap.querySelector<HTMLElement>(".testimonials_layout");
+    const nav = wrap.querySelector<HTMLElement>(".testimonials_nav");
+    const items = [...wrap.querySelectorAll<HTMLElement>(".testimonial_wrap")];
+    const buttons = [
+      ...wrap.querySelectorAll<HTMLButtonElement>(".testimonial_button"),
+    ];
+    if (!layout || !nav || items.length === 0) continue;
+
+    nav.append(...buttons);
+    wrap.classList.add("ready");
+
+    const motion = window.matchMedia(MOTION);
+    const seconds = Number(wrap.dataset.duration) || 6;
+    let current = -1;
+    let timer: gsap.core.Tween | undefined;
+    let change: gsap.core.Timeline | undefined;
+    let split: SplitText | undefined;
+    let inView = false;
+    let held = false;
+    let stopped = false;
+
+    const sync = () => {
+      timer?.paused(!inView || held || stopped);
+    };
+
+    const startTimer = () => {
+      timer?.kill();
+      timer = undefined;
+      const rings = wrap.querySelectorAll(".testimonial_timer circle");
+      gsap.set(rings, { strokeDashoffset: 100 });
+      const ring = rings[current];
+      if (!ring) return;
+      if (!motion.matches || items.length < 2) {
+        gsap.set(ring, { strokeDashoffset: 0 });
+        return;
+      }
+      timer = gsap.to(ring, {
+        strokeDashoffset: 0,
+        duration: seconds,
+        ease: "none",
+        onComplete: () => show((current + 1) % items.length),
+      });
+      sync();
+    };
+
+    const show = (index: number) => {
+      const next = items[index];
+      if (!next || index === current) return;
+      const previous = items[current];
+      current = index;
+
+      change?.progress(1).kill();
+      split?.revert();
+      split = undefined;
+
+      buttons.forEach((button, order) =>
+        button.setAttribute("aria-pressed", String(order === index)),
+      );
+      items.forEach((item) =>
+        item.classList.toggle("active", item === next || item === previous),
+      );
+
+      if (previous && motion.matches) {
+        const text = next.querySelector<HTMLElement>(".testimonial_text");
+        const client = next.querySelector(".testimonial_client");
+        split = new SplitText(text, {
+          type: "lines",
+          mask: "lines",
+          linesClass: "testimonial_line",
+          aria: "none",
+        });
+        change = gsap
+          .timeline({
+            onComplete: () => {
+              split?.revert();
+              split = undefined;
+            },
+          })
+          .to(previous, {
+            autoAlpha: 0,
+            y: -16,
+            duration: 0.35,
+            ease: "power2.in",
+          })
+          .call(() => previous.classList.remove("active"))
+          .set(previous, { clearProps: "all" })
+          .from(
+            split.lines,
+            { yPercent: 130, duration: 1, stagger: 0.06, ease: "expo.out" },
+            0.35,
+          )
+          .from(client, { autoAlpha: 0, duration: 0.8 }, 0.6);
+      } else {
+        previous?.classList.remove("active");
+      }
+      startTimer();
+    };
+
+    buttons.forEach((button, index) =>
+      button.addEventListener("click", () => {
+        if (index === current) {
+          stopped = !stopped;
+          sync();
+          return;
+        }
+        stopped = false;
+        show(index);
+      }),
+    );
+
+    layout.addEventListener("pointerenter", (event) => {
+      held = event.pointerType === "mouse";
+      sync();
+    });
+    layout.addEventListener("pointerleave", () => {
+      held = false;
+      sync();
+    });
+    layout.addEventListener("focusin", (event) => {
+      if (event.target instanceof Element)
+        held = event.target.matches(":focus-visible");
+      sync();
+    });
+    layout.addEventListener("focusout", () => {
+      held = false;
+      sync();
+    });
+
+    motion.addEventListener("change", startTimer);
+    show(0);
+
+    new IntersectionObserver(
+      ([entry]) => {
+        inView = Boolean(entry?.isIntersecting);
+        sync();
+      },
+      { threshold: 0.4 },
+    ).observe(layout);
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    .testimonials_wrap {
+      --_gap: 2.5rem;
+      --_layout-gap: 2rem;
+      --_nav-gap: 1rem;
+      display: grid;
+      gap: var(--_gap);
+      width: 100%;
+
+      @media (width >= 48rem) {
+        --_layout-gap: 3.5rem;
+        --_nav-gap: 1.5rem;
+      }
+      @media (width >= 64rem) {
+        --_gap: 4.5rem;
+        --_offset: 7rem;
+        grid-template-columns: 610fr 662fr;
+      }
+    }
+
+    .testimonials_title {
+      max-width: 6em;
+      /* Keeps the longest word on one line on the narrowest phones. */
+      font-size: min(var(--h3), 15vw);
+      text-box: normal;
+    }
+
+    .testimonials_layout {
+      display: flex;
+      flex-direction: column;
+      gap: var(--_layout-gap);
+
+      @media (width >= 64rem) {
+        padding-top: var(--_offset);
+      }
+    }
+
+    .testimonials_nav {
+      display: flex;
+      gap: var(--_nav-gap);
+
+      &:empty {
+        display: none;
+      }
+
+      [aria-pressed="false"] .testimonial_avatar {
+        opacity: 0.3;
+      }
+      @media (hover: hover) {
+        [aria-pressed="false"]:hover .testimonial_avatar {
+          opacity: 0.7;
+        }
+      }
+    }
+
+    .testimonials_list {
+      display: grid;
+      gap: var(--_layout-gap);
+
+      .ready & > * {
+        grid-area: 1 / 1;
+        visibility: hidden;
+
+        &.active {
+          visibility: visible;
+        }
+      }
+    }
+
+    /* Room for descenders inside the line masks. */
+    .testimonial_line-mask {
+      padding-bottom: 0.2em;
+      margin-bottom: -0.2em;
+    }
+  }
+</style>

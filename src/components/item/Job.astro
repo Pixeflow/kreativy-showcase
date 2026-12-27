@@ -1,0 +1,104 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { CONTACT_EMAIL } from "@/consts.ts";
+import { getI18n } from "@/i18n/index.ts";
+
+type Props = HTMLAttributes<"li"> & {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** Job title. */
+  heading: string;
+  /** Team the job belongs to, used by the filter. */
+  team: string;
+  /** Where the work happens. */
+  place: string;
+  /** Working hours. Defaults to `Fulltime`. */
+  hours?: string;
+  /** Application link. Web links open in a new tab. Defaults to an email. */
+  href?: string;
+};
+
+const { t } = getI18n(Astro.currentLocale);
+const {
+  render = true,
+  heading,
+  team,
+  place,
+  hours = t("Fulltime"),
+  href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(t("Application: {job}", { job: heading }))}`,
+  class: className,
+  ...rest
+} = Astro.props;
+
+const external = /^https?:/.test(href);
+---
+
+{render && heading && (
+  <li
+    class:list={["job_wrap", className]}
+    data-title={heading}
+    data-team={team}
+    {...rest}
+  >
+    <div class="job_content">
+      <h3 class="job_title text-style-large">{heading}</h3>
+      <p class="job_text text-style-main">{place} - {hours}</p>
+    </div>
+    <a
+      class="job_link link-underline always text-style-main"
+      href={href}
+      target={external ? "_blank" : undefined}
+      rel={external ? "noopener" : undefined}
+      aria-label={`${t("APPLY JOB")}: ${heading}${external ? ` (${t("opens in a new tab")})` : ""}`}
+    >
+      {t("APPLY JOB")}
+    </a>
+  </li>
+)}
+
+<style is:global>
+  @layer components {
+    .job_wrap {
+      --_gap: 1.5rem;
+      --_padding: 1.875rem;
+      display: flex;
+      flex-direction: column;
+      align-items: start;
+      gap: var(--_gap);
+      padding-bottom: var(--_padding);
+      border-bottom: var(--border-width) solid var(--border);
+
+      &[hidden] {
+        display: none;
+      }
+      @media (width >= 48rem) {
+        --_padding: 2.5rem;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .job_content {
+      --_content-gap: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_content-gap);
+    }
+
+    .job_title,
+    .job_text,
+    .job_link {
+      text-box: normal;
+    }
+
+    .job_text {
+      color: var(--text-2);
+    }
+
+    .job_link {
+      flex: none;
+      font-weight: var(--primary-medium);
+    }
+  }
+</style>

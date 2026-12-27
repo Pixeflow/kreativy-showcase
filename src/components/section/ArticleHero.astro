@@ -1,0 +1,258 @@
+---
+import type { ComponentProps } from "astro/types";
+import arrow from "@/assets/icons/arrow-right.svg";
+import Icon from "@/components/media/Icon.astro";
+import Img from "@/components/media/Img.astro";
+import Section from "@/components/wrapper/Section.astro";
+
+type Props = Pick<ComponentProps<typeof Section>, "render" | "id"> & {
+  /** Article title. */
+  heading: string;
+  /** Reading time. */
+  duration?: string;
+  /** Publish date. */
+  date?: string;
+  /** Background image. */
+  image?: ImageMetadata;
+  /** Alt text. Omit for decorative images. */
+  imageAlt?: string;
+  /** Back link label. */
+  backLabel?: string;
+  /** Back link URL. */
+  backHref?: string;
+};
+
+const {
+  render = true,
+  heading,
+  duration,
+  date,
+  image,
+  imageAlt,
+  backLabel,
+  backHref = "#",
+  ...rest
+} = Astro.props;
+---
+
+<Section
+  render={render && Boolean(heading)}
+  theme="dark"
+  paddingTop="none"
+  paddingBottom="none"
+  containerClass="width-full max-width-full"
+  {...rest}
+>
+  <div class="article-hero_wrap">
+    <div class="article-hero_media">
+      {image && (
+        <Img
+          src={image}
+          alt={imageAlt}
+          variant="constrained"
+          sizes="100vw"
+          loading="eager"
+          fetchPriority="high"
+          fill
+        />
+      )}
+    </div>
+    {backLabel && (
+      <a class="article-hero_back text-style-small" href={backHref}>
+        <span class="article-hero_circle" aria-hidden="true">
+          <Icon class="article-hero_icon" src={arrow} />
+        </span>
+        <span class="link-underline">{backLabel}</span>
+      </a>
+    )}
+    <h1 class="article-hero_title text-style-h3">{heading}</h1>
+    {(duration || date) && (
+      <div class="article-hero_meta text-style-main">
+        {duration && <span>{duration}</span>}
+        {date && <span>{date}</span>}
+      </div>
+    )}
+  </div>
+</Section>
+
+<script>
+  import { gsap, introReady, MOTION, SplitText } from "@/utils/motion.ts";
+
+  for (const hero of document.querySelectorAll<HTMLElement>(
+    ".article-hero_wrap",
+  )) {
+    const title = hero.querySelector<HTMLElement>(".article-hero_title");
+    const media = hero.querySelector<HTMLElement>(".article-hero_media");
+    if (!title || !media) continue;
+    const parts = hero.querySelectorAll(
+      ".article-hero_back, .article-hero_meta",
+    );
+
+    gsap.matchMedia().add(MOTION, (context) => {
+      let live = true;
+      let split: SplitText | undefined;
+
+      gsap.to(media, {
+        yPercent: 18,
+        ease: "none",
+        scrollTrigger: {
+          trigger: hero,
+          start: "top top",
+          end: "bottom top",
+          scrub: true,
+        },
+      });
+
+      void Promise.all([document.fonts.ready, introReady]).then(() => {
+        if (!live) return;
+        context.add(() => {
+          split = new SplitText(title, {
+            type: "lines",
+            mask: "lines",
+            linesClass: "article-hero_line",
+            aria: "none",
+          });
+          gsap
+            .timeline({
+              defaults: { ease: "expo.out" },
+              onComplete: () => split?.revert(),
+            })
+            .set([title, ...parts], { visibility: "visible" })
+            .from(
+              split.lines,
+              { yPercent: 130, duration: 1.4, stagger: 0.12 },
+              0.1,
+            )
+            .from(parts, { y: 32, opacity: 0, duration: 1.2 }, 0.4);
+        });
+      });
+
+      return () => {
+        live = false;
+        split?.revert();
+      };
+    });
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    .article-hero_wrap {
+      --_inset: max(var(--site-margin), (100vw - var(--max-width-main)) / 2);
+      --_gap: 2rem;
+      --_padding: 3.5rem;
+      position: relative;
+      isolation: isolate;
+      display: flex;
+      flex-direction: column;
+      align-items: start;
+      justify-content: end;
+      gap: var(--_gap);
+      width: 100%;
+      min-height: max(100svh, 40rem);
+      padding-block: calc(var(--nav-height) + var(--_gap)) var(--_padding);
+      padding-inline: var(--_inset);
+      overflow: clip;
+
+      @media (width >= 64rem) {
+        --_padding: 3rem;
+      }
+    }
+
+    .article-hero_media {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-color: color-mix(in lab, var(--background) 60%, transparent);
+      }
+    }
+
+    .article-hero_back,
+    .article-hero_title,
+    .article-hero_meta {
+      text-box: normal;
+
+      @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+        visibility: hidden;
+        animation: article-hero-show 0s 3s forwards;
+      }
+    }
+
+    .article-hero_back {
+      --_back-gap: 1rem;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--_back-gap);
+      color: inherit;
+      text-decoration: none;
+
+      @media (width < 48rem) {
+        margin-bottom: auto;
+      }
+      &:focus-visible {
+        outline: var(--focus-width) solid var(--text);
+        outline-offset: var(--focus-offset);
+      }
+    }
+
+    .article-hero_circle {
+      --_size: 2.5rem;
+      display: grid;
+      place-items: center;
+      width: var(--_size);
+      height: var(--_size);
+      border: var(--border-width) solid var(--text);
+      border-radius: var(--radius-round);
+      rotate: 180deg;
+      transition:
+        background-color var(--button-duration) var(--button-ease),
+        color var(--button-duration) var(--button-ease);
+
+      @media (width >= 48rem) {
+        --_size: 3rem;
+      }
+      @media (hover: hover) {
+        .article-hero_back:hover > & {
+          background-color: var(--text);
+          color: var(--background);
+        }
+      }
+    }
+
+    .article-hero_circle .article-hero_icon {
+      --_size: 1.25rem;
+    }
+
+    .article-hero_title {
+      text-wrap: wrap;
+    }
+
+    /* Room for descenders inside the line masks. */
+    .article-hero_line-mask {
+      padding-bottom: 0.2em;
+      margin-bottom: -0.2em;
+    }
+
+    .article-hero_meta {
+      --_meta-gap: 1.5rem;
+      display: flex;
+      gap: var(--_meta-gap);
+
+      > :last-child:not(:first-child) {
+        padding-inline-start: var(--_meta-gap);
+        border-inline-start: var(--border-width) solid var(--text);
+      }
+    }
+
+    @keyframes article-hero-show {
+      to {
+        visibility: visible;
+      }
+    }
+  }
+</style>

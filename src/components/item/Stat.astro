@@ -1,0 +1,52 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"article"> & {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** Heading text. */
+  heading: string;
+  /** Body text. */
+  text?: string;
+};
+
+const {
+  render = true,
+  heading,
+  text,
+  class: className,
+  ...rest
+} = Astro.props;
+---
+
+{render && heading && (
+  <article class:list={["stat_wrap", className]} {...rest}>
+    <h3 class="stat_title text-style-h3">{heading}</h3>
+    {text && <p class="stat_text text-style-large">{text}</p>}
+  </article>
+)}
+
+<style is:global>
+  @layer components {
+    .stat_wrap {
+      --_gap: 2.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--_gap);
+    }
+
+    .stat_title,
+    .stat_text {
+      text-box: normal;
+      text-wrap: wrap;
+      transition:
+        color var(--button-duration) var(--button-ease),
+        opacity var(--button-duration) var(--button-ease);
+    }
+
+    .stat_text {
+      color: var(--text-2);
+    }
+  }
+</style>

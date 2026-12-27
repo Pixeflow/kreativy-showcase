@@ -1,0 +1,24 @@
+{
+  "title": "Product Design",
+  "text": "Craft unforgettable, user-centric experiences with our product design experts. We transform ideas into beautiful, functional designs that users will adore.",
+  "image": "../../assets/images/services/product-design.webp",
+  "imageAlt": "Desk with printed wireframes, a coffee and a keyboard",
+  "points": [
+    "Website and App Design",
+    "User Experience (UX) Design",
+    "User Interface (UI) Design",
+    "SaaS Solutions"
+  ],
+  "order": 1,
+  "fr": {
+    "title": "Design produit",
+    "text": "Créez des expériences inoubliables, centrées sur l’utilisateur, avec nos experts en design produit. Nous transformons les idées en designs beaux et fonctionnels que les utilisateurs adoreront.",
+    "imageAlt": "Bureau avec des wireframes imprimés, un café et un clavier",
+    "points": [
+      "Design de sites et d’applications",
+      "Design d’expérience utilisateur (UX)",
+      "Design d’interface utilisateur (UI)",
+      "Solutions SaaS"
+    ]
+  }
+}

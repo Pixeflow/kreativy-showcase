@@ -1,0 +1,56 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"div"> & {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** Small text on the left. */
+  eyebrow: string;
+  /** Body text. */
+  text: string;
+};
+
+const {
+  render = true,
+  eyebrow,
+  text,
+  class: className,
+  ...rest
+} = Astro.props;
+---
+
+{render && text && (
+  <div class:list={["story-row_wrap", className]} {...rest}>
+    <p class="story-row_eyebrow text-style-large">{eyebrow}</p>
+    <p class="story-row_text text-style-xlarge">{text}</p>
+  </div>
+)}
+
+<style is:global>
+  @layer components {
+    .story-row_wrap {
+      --_gap: 2rem;
+      display: grid;
+      gap: var(--_gap);
+
+      @media (width >= 64rem) {
+        --_gap: 0;
+        grid-template-columns: 455fr 889fr;
+      }
+    }
+
+    .story-row_eyebrow,
+    .story-row_text {
+      text-box: normal;
+    }
+
+    .story-row_eyebrow {
+      max-width: 10.1em;
+      color: var(--text-2);
+
+      @media (width < 64rem) {
+        max-width: none;
+      }
+    }
+  }
+</style>

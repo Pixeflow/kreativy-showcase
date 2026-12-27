@@ -1,0 +1,13 @@
+{
+  "title": "App Development",
+  "text": "Transform your app idea into a reality. Our skilled developers bring your concept to life, creating mobile apps that are both elegant and powerful.",
+  "image": "../../assets/images/services/app-development.webp",
+  "imageAlt": "Hand using a map app on a phone",
+  "parent": "development",
+  "order": 6,
+  "fr": {
+    "title": "Développement d’applications",
+    "text": "Faites de votre idée d’application une réalité. Nos développeurs donnent vie à votre concept avec des applications mobiles aussi élégantes que puissantes.",
+    "imageAlt": "Main utilisant une application de carte sur un téléphone"
+  }
+}

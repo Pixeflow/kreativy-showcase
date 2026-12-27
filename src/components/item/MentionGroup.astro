@@ -1,0 +1,191 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import Icon from "@/components/media/Icon.astro";
+import Img from "@/components/media/Img.astro";
+import arrow from "@/assets/icons/arrow.svg";
+
+type Props = HTMLAttributes<"div"> & {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** Who gave the awards. */
+  heading: string;
+  /** Awards in the group. Omit for a plain row. */
+  entries?: { heading: string; text: string; date: string }[];
+  /** Image shown beside the list, on desktop, once the group scrolls to the middle of the screen. */
+  image?: ImageMetadata;
+  /** Alt text. Omit for decorative images. */
+  imageAlt?: string;
+  /** Start open. */
+  open?: boolean;
+};
+
+const {
+  render = true,
+  heading,
+  entries = [],
+  image,
+  imageAlt,
+  open = false,
+  class: className,
+  ...rest
+} = Astro.props;
+---
+
+{render && heading && (
+  <div class:list={["mention-group_wrap", className]} {...rest}>
+    {image && (
+      <div class="mention-group_visual">
+        <Img
+          src={image}
+          alt={imageAlt}
+          variant="constrained"
+          sizes="30vw"
+          fill
+        />
+      </div>
+    )}
+    {entries.length > 0 ? (
+      <details class="mention-group_details" open={open}>
+        <summary class="mention-group_header">
+          <h3 class="mention-group_title text-style-large">{heading}</h3>
+          <span class="mention-group_count text-style-small">
+            / {String(entries.length).padStart(2, "0")}
+          </span>
+          <span class="mention-group_arrow">
+            <Icon src={arrow} variant="small" />
+          </span>
+        </summary>
+        <ul class="mention-group_list text-style-main">
+          {entries.map((entry) => (
+            <li class="mention-group_entry">
+              <span class="mention-group_name">{entry.heading}</span>
+              <span class="mention-group_text">{entry.text}</span>
+              <span class="mention-group_date">{entry.date}</span>
+            </li>
+          ))}
+        </ul>
+      </details>
+    ) : (
+      <div class="mention-group_header">
+        <h3 class="mention-group_title text-style-large">{heading}</h3>
+      </div>
+    )}
+  </div>
+)}
+
+<style is:global>
+  @layer components {
+    .mention-group_wrap {
+      width: 100%;
+    }
+
+    .mention-group_visual {
+      display: none;
+    }
+
+    .mention-group_details {
+      interpolate-size: allow-keywords;
+
+      &::details-content {
+        block-size: 0;
+        overflow: clip;
+        transition:
+          block-size var(--button-duration) var(--button-ease),
+          content-visibility var(--button-duration) allow-discrete;
+
+        @media (prefers-reduced-motion: reduce) {
+          transition: none;
+        }
+      }
+      &[open]::details-content {
+        block-size: auto;
+      }
+    }
+
+    .mention-group_header {
+      --_gap: 0.5rem;
+      --_padding: 2.5rem 1.5rem;
+      display: flex;
+      align-items: start;
+      gap: var(--_gap);
+      padding-block: var(--_padding);
+      border-bottom: var(--border-width) solid var(--border);
+      list-style: none;
+      transition: border-color var(--button-duration) var(--button-ease);
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+      [open] > & {
+        border-color: var(--text);
+      }
+      &:is(summary) {
+        cursor: pointer;
+      }
+      @media (width >= 64rem) {
+        --_padding: 2.5rem;
+      }
+    }
+
+    .mention-group_title,
+    .mention-group_count {
+      text-box: normal;
+    }
+
+    .mention-group_count,
+    .mention-group_text,
+    .mention-group_date {
+      color: color-mix(in lab, var(--text) 65%, var(--background));
+    }
+
+    .mention-group_arrow {
+      --_size: 1rem;
+      display: grid;
+      place-items: center;
+      width: var(--_size);
+      height: var(--_size);
+      margin-block: auto;
+      margin-inline-start: auto;
+      rotate: 90deg;
+      transition: rotate var(--button-duration) var(--button-ease);
+
+      [open] > * > & {
+        rotate: -90deg;
+      }
+    }
+
+    .mention-group_list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      text-box: normal;
+    }
+
+    .mention-group_entry {
+      --_entry-gap: 0.5rem;
+      --_entry-padding: 1rem;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: var(--_entry-gap);
+      padding-block: var(--_entry-padding);
+      border-bottom: var(--border-width) solid var(--border);
+
+      @media (width >= 64rem) {
+        --_entry-gap: 1.5rem;
+        --_entry-padding: 2rem;
+        --_indent: 7.5rem;
+        grid-template-columns: 14.5rem 1fr auto;
+        padding-inline-start: var(--_indent);
+      }
+    }
+
+    .mention-group_name {
+      grid-column: 1 / -1;
+      font-weight: var(--primary-medium);
+
+      @media (width >= 64rem) {
+        grid-column: auto;
+      }
+    }
+  }
+</style>

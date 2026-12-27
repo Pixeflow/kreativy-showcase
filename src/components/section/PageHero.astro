@@ -1,0 +1,260 @@
+---
+import type { ComponentProps } from "astro/types";
+import Section from "@/components/wrapper/Section.astro";
+import { slotContent } from "@/utils/slots.ts";
+
+type Props = Pick<ComponentProps<typeof Section>, "render" | "theme" | "id"> & {
+  /** Heading text. */
+  heading: string;
+  /** Body text. */
+  text?: string;
+  /** Small text beside the heading. */
+  note?: string;
+  /** Label of the cursor ornament. Omit to leave it out. */
+  cursorLabel?: string;
+  /** Let the heading run the full width. */
+  wide?: boolean;
+  /** Side the slotted content sits on, on desktop. Defaults to `between`. */
+  contentAlign?: "between" | "end";
+};
+
+const {
+  render = true,
+  theme = "light",
+  heading,
+  text,
+  note,
+  cursorLabel,
+  wide = false,
+  contentAlign = "between",
+  ...rest
+} = Astro.props;
+
+const content = await slotContent(Astro.slots);
+---
+
+<Section
+  render={render && Boolean(heading)}
+  theme={theme}
+  paddingTop="none"
+  paddingBottom="none"
+  {...rest}
+>
+  <div class:list={["page-hero_wrap", wide && "wide"]}>
+    <h1 class="page-hero_title text-style-h2">{heading}</h1>
+    {text && <p class="page-hero_text text-style-large">{text}</p>}
+    {note && <p class="page-hero_note text-style-small">{note}</p>}
+    {content && (
+      <div class:list={["page-hero_content", contentAlign]}>
+        <Fragment set:html={content} />
+      </div>
+    )}
+    {cursorLabel && (
+      <div class="page-hero_cursor" aria-hidden="true">
+        <div class="page-hero_cursor_inner text-style-small">{cursorLabel}</div>
+      </div>
+    )}
+  </div>
+</Section>
+
+<script>
+  import {
+    gsap,
+    introReady,
+    MOTION,
+    MOTION_POINTER,
+    SplitText,
+    trailPointer,
+  } from "@/utils/motion.ts";
+
+  for (const hero of document.querySelectorAll<HTMLElement>(
+    ".page-hero_wrap",
+  )) {
+    const section = hero.closest<HTMLElement>("section");
+    const title = hero.querySelector<HTMLElement>(".page-hero_title");
+    const cursor = hero.querySelector<HTMLElement>(".page-hero_cursor");
+    if (!section || !title) continue;
+    const media = gsap.matchMedia();
+
+    media.add(MOTION, (context) => {
+      let live = true;
+      let split: SplitText | undefined;
+
+      void Promise.all([document.fonts.ready, introReady]).then(() => {
+        if (!live) return;
+        context.add(() => {
+          split = new SplitText(title, {
+            type: "lines",
+            mask: "lines",
+            linesClass: "page-hero_line",
+            aria: "none",
+          });
+          const entry = gsap.timeline({
+            defaults: { ease: "expo.out" },
+            onComplete: () => split?.revert(),
+          });
+          entry
+            .set(title, { visibility: "visible" })
+            .from(
+              split.lines,
+              { yPercent: 130, duration: 1.4, stagger: 0.12 },
+              0.1,
+            );
+          if (cursor) {
+            entry.from(
+              cursor.firstElementChild,
+              { scale: 0, duration: 1.2 },
+              0.7,
+            );
+          }
+        });
+      });
+
+      return () => {
+        live = false;
+        split?.revert();
+      };
+    });
+
+    if (cursor) media.add(MOTION_POINTER, () => trailPointer(section, cursor));
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    .page-hero_wrap {
+      --_padding-top: 2rem;
+      --_padding-bottom: 3.5rem;
+      --_gap: 2.5rem;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_gap);
+      width: 100%;
+      padding-block: var(--_padding-top) var(--_padding-bottom);
+
+      @media (width >= 64rem) {
+        --_padding-top: 5.5rem;
+        --_padding-bottom: 5rem;
+        --_gap: 3.5rem;
+      }
+    }
+
+    .page-hero_text,
+    .page-hero_note,
+    .page-hero_content {
+      @media (prefers-reduced-motion: no-preference) {
+        animation: page-hero-rise 1.2s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+        .loading & {
+          animation-play-state: paused;
+        }
+      }
+    }
+
+    .page-hero_title {
+      @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+        visibility: hidden;
+        animation: page-hero-show 0s 3s forwards;
+      }
+      max-width: 6.9em;
+      text-box: normal;
+      text-wrap: wrap;
+
+      .wide > & {
+        max-width: none;
+      }
+    }
+
+    /* Room for descenders inside the line masks. */
+    .page-hero_line-mask {
+      padding-bottom: 0.2em;
+      margin-bottom: -0.2em;
+    }
+
+    .page-hero_text {
+      --_from: 1;
+      max-width: 32em;
+      color: var(--text-2);
+      text-box: normal;
+
+      .wide > & {
+        max-width: 23.5em;
+      }
+    }
+
+    .page-hero_note {
+      color: var(--text-2);
+      text-box: normal;
+
+      @media (width >= 64rem) {
+        position: absolute;
+        top: 8.5rem;
+        inset-inline-end: 0;
+        width: 23.625rem;
+        max-width: 28%;
+      }
+    }
+
+    .page-hero_content {
+      --_content-gap: 1.5rem;
+      --_offset: 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--_content-gap);
+      margin-top: var(--_offset);
+
+      @media (width >= 64rem) {
+        --_content-gap: 5rem;
+        --_offset: 1.5rem;
+        flex-wrap: nowrap;
+        align-items: end;
+        justify-content: space-between;
+
+        &.end {
+          justify-content: end;
+        }
+      }
+    }
+
+    .page-hero_cursor {
+      display: none;
+
+      @media (width >= 64rem) {
+        display: block;
+        position: absolute;
+        top: 19.75rem;
+        inset-inline-end: 9.5rem;
+        z-index: 2;
+        width: 7.5rem;
+        pointer-events: none;
+        transition: scale var(--button-duration) var(--button-ease);
+
+        &.away {
+          scale: 0;
+        }
+      }
+    }
+
+    .page-hero_cursor_inner {
+      display: grid;
+      place-items: center;
+      aspect-ratio: 1;
+      background-color: var(--text);
+      border-radius: var(--radius-round);
+      color: var(--background);
+    }
+
+    @keyframes page-hero-rise {
+      from {
+        opacity: var(--_from, 0);
+        translate: 0 2.5rem;
+      }
+    }
+
+    @keyframes page-hero-show {
+      to {
+        visibility: visible;
+      }
+    }
+  }
+</style>

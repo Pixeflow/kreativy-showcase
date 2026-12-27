@@ -1,0 +1,9 @@
+// Cloudflare Workers settings Stacki wrote when this site was added as a Worker. Edit freely.
+{
+  "name": "kreativy",
+  "compatibility_date": "2026-12-22",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
+}

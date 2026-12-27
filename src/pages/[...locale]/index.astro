@@ -1,0 +1,132 @@
+---
+import Layout from "@/layouts/BaseLayout.astro";
+import Hero from "@/components/section/Hero.astro";
+import About from "@/components/section/About.astro";
+import Projects from "@/components/section/Projects.astro";
+import Project from "@/components/item/Project.astro";
+import Services from "@/components/section/Services.astro";
+import Service from "@/components/item/Service.astro";
+import Awards from "@/components/section/Awards.astro";
+import Award from "@/components/item/Award.astro";
+import Testimonials from "@/components/section/Testimonials.astro";
+import Testimonial from "@/components/item/Testimonial.astro";
+import Clients from "@/components/section/Clients.astro";
+import Client from "@/components/item/Client.astro";
+import Insights from "@/components/section/Insights.astro";
+import Insight from "@/components/item/Insight.astro";
+import { AWARDS } from "@/data/awards.ts";
+import {
+  getCompanyBrands,
+  getFeaturedProjects,
+  getInsights,
+  getServices,
+  getTestimonials,
+} from "@/utils/content.ts";
+import award_badge from "@/assets/images/award-agency-of-the-year.webp";
+import hero_desktop from "@/assets/images/hero-desktop.webp";
+import hero_mobile from "@/assets/images/hero-mobile.webp";
+import { getI18n, localePaths } from "@/i18n/index.ts";
+
+export const getStaticPaths = () => localePaths();
+
+const { locale, t, localize, path } = getI18n(Astro.currentLocale);
+
+const projects = await getFeaturedProjects(locale);
+const services = await getServices(locale);
+const testimonials = await getTestimonials(locale);
+const brands = await getCompanyBrands();
+const insights = await getInsights(locale);
+---
+
+<Layout
+  title={t("Design agency based in Sydney")}
+  navOverlap={true}
+  navVariant="light"
+  loader={true}
+>
+  <!-- hero -->
+  <Hero
+    heading={t("Design Agency Based in Sydney.")}
+    text={t("We're not just a design agency; we're your friendly design companions. Let's embark on this creative adventure together and bring your vision to life with a friendly, modern, and innovative touch.")}
+    image={hero_desktop}
+    imageMobile={hero_mobile}
+    cursorLabel={t("Scroll")}
+  />
+  <!-- about -->
+  <About
+    id="about"
+    text={t("Based in the vibrant heart of Sydney, Australia, Kreativy is not just a digital agency; we're your partners in creativity. Our mission is to turn your dreams into reality, one pixel at a time. With a diverse team of designers, developers, and innovators, we're constantly pushing the boundaries of what's possible in the digital world.")}
+    locationText={t("Digital Agency based in")}
+    locationLabel={t("SYDNEY, AU")}
+    locationHref="https://www.google.com/maps/search/?api=1&query=Sydney+NSW+Australia"
+    linkLabel={t("ABOUT KREATIVY")}
+    linkHref={path("/about")}
+  />
+  <!-- projects -->
+  <Projects id="projects" linkLabel={t("ALL PROJECTS")} linkHref={path("/projects")}>
+    {projects.map(({ heading, text, tags, cover, coverAlt, logo, href }, index) => (
+      <Project
+        eyebrow={`${index + 1}/${projects.length}`}
+        heading={heading}
+        text={text}
+        tags={tags}
+        image={cover}
+        imageAlt={coverAlt}
+        logo={logo}
+        buttonHref={href}
+      />
+    ))}
+  </Projects>
+  <!-- services -->
+  <Services
+    id="services"
+    heading={t("Our Services")}
+    text={t("Our services are more than just solutions, they're opportunities to transform your digital presence and achieve your business objectives. We're here to make your digital dreams a reality.")}
+  >
+    {services.map(({ heading, text, image, imageAlt }) => (
+      <Service
+        heading={heading}
+        text={text}
+        image={image}
+        imageAlt={imageAlt}
+      />
+    ))}
+  </Services>
+  <!-- awards -->
+  <Awards
+    id="awards"
+    heading={t("Awards")}
+    image={award_badge}
+    imageAlt={t("Awwwards Agency of the Year, nominated")}
+  >
+    {localize(AWARDS).map((award) => (
+      <Award {...award} />
+    ))}
+  </Awards>
+  <!-- testimonials -->
+  <Testimonials
+    id="testimonials"
+    heading={t("Our clients experiences")}
+  >
+    {testimonials.map((testimonial) => (
+      <Testimonial {...testimonial} />
+    ))}
+  </Testimonials>
+  <!-- clients -->
+  <Clients id="clients">
+    {brands.map((brand) => (
+      <Client {...brand} />
+    ))}
+  </Clients>
+  <!-- insights -->
+  <Insights
+    id="insights"
+    heading={t("Our Insights")}
+    linkLabel={t("MORE INSIGHTS")}
+    linkHref={path("/insights")}
+  >
+    {insights.slice(0, 4).map(({ topics: _topics, ...insight }) => (
+      <Insight {...insight} />
+    ))}
+  </Insights>
+</Layout>

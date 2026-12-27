@@ -1,0 +1,44 @@
+---
+import type { ComponentProps } from "astro/types";
+import Section from "@/components/wrapper/Section.astro";
+import { slotContent } from "@/utils/slots.ts";
+
+type Props = Pick<
+  ComponentProps<typeof Section>,
+  "render" | "theme" | "id" | "paddingBottom"
+>;
+
+const { render = true, theme = "light", ...rest } = Astro.props;
+
+const content = await slotContent(Astro.slots);
+---
+
+<Section render={render && Boolean(content)} theme={theme} {...rest}>
+  <div class="details_wrap">
+    <Fragment set:html={content} />
+  </div>
+</Section>
+
+<script>
+  import { gsap, MOTION, reveal } from "@/utils/motion.ts";
+
+  for (const wrap of document.querySelectorAll<HTMLElement>(".details_wrap")) {
+    gsap.matchMedia().add(MOTION, () => {
+      reveal(
+        wrap.querySelectorAll(".detail-row_title, .detail-row_content > *"),
+      );
+    });
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    .details_wrap {
+      --_gap: 5rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_gap);
+      width: 100%;
+    }
+  }
+</style>

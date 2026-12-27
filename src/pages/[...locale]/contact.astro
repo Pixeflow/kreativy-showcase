@@ -1,0 +1,32 @@
+---
+import Layout from "@/layouts/BaseLayout.astro";
+import PageHero from "@/components/section/PageHero.astro";
+import Contact from "@/components/section/Contact.astro";
+import { getI18n, localePaths } from "@/i18n/index.ts";
+
+export const getStaticPaths = () => localePaths();
+
+const { t } = getI18n(Astro.currentLocale);
+---
+
+<Layout
+  title={t("Contact us")}
+  description={t("Tell Kreativy about your project, budget, and goals. Send us a message or visit our design studio on Elizabeth Street in Sydney, Australia.")}
+>
+  <!-- hero -->
+  <PageHero heading={t("Get in touch with us.")} />
+  <!-- contact form -->
+  <Contact
+    id="contact"
+    address={t("We are based in Elizabeth St, Sydney NSW 2000, Australia.")}
+    topics={[
+      "Brand Identity Design",
+      "Website Design",
+      "App Design",
+      "Development",
+      "UIUX Design",
+      "Graphic Design",
+    ]}
+    budgets={["$5k - 15k", "$15 - 30k", "$30k - 50k", "$50k +"]}
+  />
+</Layout>

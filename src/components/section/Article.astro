@@ -1,0 +1,242 @@
+---
+import type { ComponentProps } from "astro/types";
+import Img from "@/components/media/Img.astro";
+import Section from "@/components/wrapper/Section.astro";
+import { slotContent } from "@/utils/slots.ts";
+import { getI18n } from "@/i18n/index.ts";
+
+type Props = Pick<ComponentProps<typeof Section>, "render" | "theme" | "id"> & {
+  /** Opening paragraph. */
+  lead?: string;
+  /** Image under the opening paragraph. */
+  image?: ImageMetadata;
+  /** Alt text. Omit for decorative images. */
+  imageAlt?: string;
+  /** Table of contents. Each `id` matches an element in the article. */
+  contents?: { label: string; id: string }[];
+};
+
+const { t } = getI18n(Astro.currentLocale);
+const {
+  render = true,
+  theme = "light",
+  lead,
+  image,
+  imageAlt,
+  contents = [],
+  ...rest
+} = Astro.props;
+
+const content = await slotContent(Astro.slots);
+---
+
+<Section
+  render={render && Boolean(content)}
+  theme={theme}
+  paddingTop="small"
+  {...rest}
+>
+  <div class="article_wrap">
+    {contents.length > 0 && (
+      <nav class="article_contents" aria-labelledby="article-contents">
+        <h2 class="article_label text-style-large" id="article-contents">
+          {t("Table of Contents")}
+        </h2>
+        <ol class="article_list text-style-main">
+          {contents.map(({ label, id }) => (
+            <li>
+              <a class="article_link" href={`#${id}`}>
+                {label}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+    )}
+    <article class="article_body text-style-main">
+      {lead && (
+        <p class="article_lead text-style-large" id="overview">
+          {lead}
+        </p>
+      )}
+      {image && (
+        <figure class="article_cover">
+          <Img
+            src={image}
+            alt={imageAlt}
+            variant="constrained"
+            sizes="(width >= 64rem) 62vw, 100vw"
+            fill
+          />
+        </figure>
+      )}
+      <Fragment set:html={content} />
+    </article>
+  </div>
+</Section>
+
+<script>
+  for (const wrap of document.querySelectorAll<HTMLElement>(".article_wrap")) {
+    const links = [
+      ...wrap.querySelectorAll<HTMLAnchorElement>(".article_link"),
+    ];
+    const targets = links.map((link) =>
+      document.getElementById(link.hash.slice(1)),
+    );
+    if (!links.length) continue;
+
+    /* Marks the last part whose start has passed the upper third. */
+    let waiting = false;
+    const update = () => {
+      waiting = false;
+      const line = window.innerHeight / 3;
+      let current = 0;
+      targets.forEach((target, index) => {
+        if (target && target.getBoundingClientRect().top <= line)
+          current = index;
+      });
+      links.forEach((link, index) => {
+        if (index === current) link.setAttribute("aria-current", "true");
+        else link.removeAttribute("aria-current");
+      });
+    };
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (waiting) return;
+        waiting = true;
+        requestAnimationFrame(update);
+      },
+      { passive: true },
+    );
+    update();
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    .article_wrap {
+      --_gap: 3.5rem;
+      display: grid;
+      gap: var(--_gap);
+      width: 100%;
+
+      @media (width >= 64rem) {
+        --_gap: 0;
+        grid-template-columns: 455fr 889fr;
+        align-items: start;
+      }
+    }
+
+    .article_contents {
+      --_contents-gap: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_contents-gap);
+
+      @media (width >= 64rem) {
+        --_contents-gap: 2rem;
+        position: sticky;
+        top: calc(var(--nav-height) + 1rem);
+        max-width: 20.0625rem;
+      }
+    }
+
+    .article_label {
+      text-box: normal;
+    }
+
+    .article_list {
+      --_list-gap: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_list-gap);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      text-box: normal;
+    }
+
+    .article_link {
+      color: var(--text-2);
+      font-weight: var(--primary-medium);
+      text-decoration: underline;
+      text-decoration-thickness: var(--border-width);
+      text-underline-offset: 0.2em;
+      transition: opacity var(--button-duration) var(--button-ease);
+
+      &:not([aria-current]) {
+        @media (width >= 64rem) {
+          opacity: 0.85;
+        }
+      }
+      &:is(:hover, :focus-visible) {
+        opacity: 1;
+      }
+    }
+
+    .article_body {
+      --_paragraph-gap: 1.5rem;
+      --_part-gap: 3rem;
+      min-width: 0;
+      text-box: normal;
+
+      > * {
+        margin: 0;
+        text-box: normal;
+        scroll-margin-top: 1.5rem;
+      }
+      > * + * {
+        margin-top: var(--_paragraph-gap);
+      }
+      > * + :is(h2, figure, p:has(> img)),
+      > :is(figure, p:has(> img)) + * {
+        margin-top: var(--_part-gap);
+      }
+      > h2 {
+        font-size: var(--text-large);
+        line-height: var(--text-large-line-height);
+        letter-spacing: var(--text-large-letter-spacing);
+        font-weight: inherit;
+      }
+      > ul {
+        --_indent: 1.5em;
+        padding-inline-start: var(--_indent);
+        list-style: disc;
+      }
+      > blockquote {
+        --_quote-padding: 1.5rem;
+        padding: var(--_quote-padding);
+        background-color: var(--background-2);
+        border: 0;
+        border-inline-start: calc(var(--border-width) * 4) solid var(--text);
+        font-style: italic;
+      }
+      > :is(figure, p:has(> img)) {
+        position: relative;
+        width: 100%;
+        max-width: 38.5rem;
+        aspect-ratio: 616 / 422;
+        margin-inline: auto;
+        background-color: var(--background-2);
+        overflow: clip;
+
+        > img {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+        &.article_cover {
+          max-width: none;
+          aspect-ratio: 327 / 506;
+
+          @media (width >= 48rem) {
+            aspect-ratio: 889 / 506;
+          }
+        }
+      }
+    }
+  }
+</style>

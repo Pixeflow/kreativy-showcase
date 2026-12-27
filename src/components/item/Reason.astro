@@ -1,0 +1,63 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"div"> & {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** Heading text. */
+  heading: string;
+  /** Body text. */
+  text?: string;
+};
+
+const {
+  render = true,
+  heading,
+  text,
+  class: className,
+  ...rest
+} = Astro.props;
+---
+
+{render && heading && (
+  <div class:list={["reason_wrap", className]} {...rest}>
+    <h3 class="reason_title text-style-large">{heading}</h3>
+    {text && <p class="reason_text text-style-main">{text}</p>}
+  </div>
+)}
+
+<style is:global>
+  @layer components {
+    .reason_wrap {
+      --_gap: 1rem;
+      --_padding: 2rem;
+      display: grid;
+      gap: var(--_gap);
+      padding-block: var(--_padding);
+
+      &:first-child {
+        padding-top: 0;
+      }
+      &:last-child {
+        padding-bottom: 0;
+      }
+      &:not(:last-child) {
+        border-bottom: var(--border-width) solid var(--border);
+      }
+      @media (width >= 64rem) {
+        --_gap: 2.5rem;
+        --_padding: 3.5rem;
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .reason_title,
+    .reason_text {
+      text-box: normal;
+    }
+
+    .reason_text {
+      color: var(--text-2);
+    }
+  }
+</style>

@@ -1,0 +1,120 @@
+---
+import type { ComponentProps } from "astro/types";
+import Img from "@/components/media/Img.astro";
+import Section from "@/components/wrapper/Section.astro";
+import { getI18n } from "@/i18n/index.ts";
+
+type Props = Pick<ComponentProps<typeof Section>, "render" | "theme" | "id"> & {
+  /** Quote text. */
+  text: string;
+  /** Who said it. */
+  name: string;
+  /** Their role. */
+  role?: string;
+  /** Their photo. */
+  image?: ImageMetadata;
+};
+
+const { t } = getI18n(Astro.currentLocale);
+const {
+  render = true,
+  theme = "light",
+  text,
+  name,
+  role,
+  image,
+  ...rest
+} = Astro.props;
+---
+
+<Section
+  render={render && Boolean(text)}
+  theme={theme}
+  aria-label={t("Testimonial")}
+  {...rest}
+>
+  <figure class="quote_wrap">
+    <blockquote class="quote_text text-style-xlarge">{text}</blockquote>
+    <figcaption class="quote_author">
+      {image && (
+        <div class="quote_photo">
+          <Img
+            src={image}
+            alt={t("Portrait of {name}", { name: name })}
+            variant="constrained"
+            sizes="4.5rem"
+            fill
+          />
+        </div>
+      )}
+      <p class="quote_name text-style-main">
+        <strong>{name}</strong>
+        {role && <span class="quote_role">, {role}</span>}
+      </p>
+    </figcaption>
+  </figure>
+</Section>
+
+<script>
+  import { gsap, MOTION, reveal } from "@/utils/motion.ts";
+
+  for (const wrap of document.querySelectorAll<HTMLElement>(".quote_wrap")) {
+    gsap.matchMedia().add(MOTION, () => reveal(wrap.children));
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    .quote_wrap {
+      --_gap: 2.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--_gap);
+      width: 100%;
+      margin: 0;
+      text-align: center;
+
+      @media (width >= 64rem) {
+        --_gap: 4rem;
+      }
+    }
+
+    .quote_text {
+      max-width: 25em;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      text-box: normal;
+    }
+
+    .quote_author {
+      --_author-gap: 1.75rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--_author-gap);
+    }
+
+    .quote_photo {
+      position: relative;
+      width: 4.5rem;
+      aspect-ratio: 1;
+      background-color: var(--background-3);
+      border-radius: var(--radius-round);
+      overflow: clip;
+    }
+
+    .quote_name {
+      text-box: normal;
+
+      > strong {
+        font-weight: var(--primary-medium);
+      }
+    }
+
+    .quote_role {
+      color: color-mix(in lab, var(--text) 65%, var(--background));
+    }
+  }
+</style>

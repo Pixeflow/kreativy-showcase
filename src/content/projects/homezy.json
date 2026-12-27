@@ -1,0 +1,25 @@
+{
+  "title": "Homezy",
+  "text": "Homezy is a Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+  "categories": [
+    "branding-design",
+    "website-design",
+    "app-design",
+    "development"
+  ],
+  "image": "../../assets/images/projects/homezy.webp",
+  "imageAlt": "Homezy app welcome screen on a phone",
+  "order": 6,
+  "hero": {
+    "image": "../../assets/images/projects/homezy.webp",
+    "alt": "Homezy app welcome screen on a phone",
+    "fr": {
+      "alt": "Écran d’accueil de l’application Homezy sur un téléphone"
+    }
+  },
+  "fr": {
+    "title": "Homezy",
+    "text": "Homezy est un Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+    "imageAlt": "Écran d’accueil de l’application Homezy sur un téléphone"
+  }
+}

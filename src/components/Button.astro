@@ -1,0 +1,352 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import Icon from "@/components/media/Icon.astro";
+import arrow from "@/assets/icons/arrow-right.svg";
+import close from "@/assets/icons/close.svg";
+import play from "@/assets/icons/play.svg";
+import pause from "@/assets/icons/pause.svg";
+import { slotContent } from "@/utils/slots.ts";
+
+type Emphasis = "primary" | "secondary";
+
+type Size = "small" | "medium" | "large";
+
+type Tag =
+  | (Omit<HTMLAttributes<"a">, "type"> & {
+      /** Rendered element. */
+      element?: "link";
+      /** Link destination. */
+      href?: string;
+      type?: never;
+      disabled?: never;
+    })
+  | (Omit<HTMLAttributes<"div">, "type"> & {
+      /** Looks like a button but does nothing, for cards that are one big link. */
+      element: "div";
+      href?: never;
+      type?: never;
+      disabled?: never;
+    })
+  | (HTMLAttributes<"button"> & {
+      element: "button";
+      /** Native button type. */
+      type?: "button" | "submit" | "reset";
+      /** Disable the button. */
+      disabled?: boolean;
+      href?: never;
+    });
+
+type Kind =
+  | {
+      /** Button type. */
+      variant?: "main";
+      /** Visual emphasis. */
+      emphasis?: Emphasis;
+      /** Button size. */
+      size?: Size;
+      /** Show the arrow after the text. Use `down` for links within the page. */
+      arrow?: boolean | "down";
+      label?: never;
+      pressed?: never;
+      direction?: never;
+    }
+  | {
+      variant: "link";
+      /** A link carries no weight of its own: it is already the quietest. */
+      emphasis?: never;
+      size?: never;
+      arrow?: never;
+      label?: never;
+      pressed?: never;
+      direction?: never;
+    }
+  | {
+      variant: "play";
+      emphasis?: Emphasis;
+      size?: Size;
+      arrow?: never;
+      /** Accessible label. Defaults to `Play` or `Pause`. */
+      label?: string;
+      /** Show the pause icon and pressed state. */
+      pressed?: boolean;
+      direction?: never;
+    }
+  | {
+      variant: "close";
+      emphasis?: Emphasis;
+      size?: Size;
+      arrow?: never;
+      /** Accessible label. Defaults to `Close`. */
+      label?: string;
+      pressed?: never;
+      direction?: never;
+    }
+  | {
+      variant: "arrow";
+      emphasis?: Emphasis;
+      size?: Size;
+      arrow?: never;
+      /** Accessible label. Defaults to `Next` or `Previous`. */
+      label?: string;
+      pressed?: never;
+      /** Arrow direction. */
+      direction?: "forward" | "back";
+    };
+
+type Props = {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+} & Tag &
+  Kind;
+
+type AllProps = HTMLAttributes<"button"> &
+  Omit<HTMLAttributes<"a">, "type"> & {
+    render?: boolean;
+    variant?: "main" | "link" | "play" | "close" | "arrow";
+    emphasis?: Emphasis;
+    size?: Size;
+    arrow?: boolean | "down";
+    label?: string;
+    pressed?: boolean;
+    direction?: "forward" | "back";
+    element?: "link" | "button" | "div";
+    href?: string;
+    type?: "button" | "submit" | "reset";
+  };
+
+const {
+  render = true,
+  variant = "main",
+  emphasis = "primary",
+  size = "small",
+  arrow: showArrow = true,
+  label,
+  pressed = false,
+  direction = "forward",
+  element = "link",
+  href,
+  type = "button",
+  class: className,
+  ...rest
+} = Astro.props as AllProps;
+
+const isLink = element === "link";
+const Tag = isLink ? "a" : element;
+const tagAttrs = isLink
+  ? { href: href || "#" }
+  : element === "button"
+    ? { type: type === "submit" ? undefined : type }
+    : {};
+
+const marks = { play, close, arrow };
+/* main and link are written, the rest are marks with a label. */
+const isWritten = variant === "main" || variant === "link";
+const content = isWritten ? await slotContent(Astro.slots) : "";
+
+const named = {
+  play: pressed ? "Pause" : "Play",
+  close: "Close",
+  arrow: direction === "back" ? "Previous" : "Next",
+};
+---
+
+{render && (isWritten ? content : true) && (
+  <Tag
+    class:list={[
+      "button_wrap",
+      emphasis !== "primary" && emphasis,
+      variant !== "main" && variant,
+      variant !== "link" && size !== "small" && size,
+      variant === "arrow" && direction === "back" && "back",
+      className,
+    ]}
+    aria-label={isWritten ? undefined : (label ?? named[variant])}
+    aria-pressed={variant === "play" ? pressed : undefined}
+    {...tagAttrs}
+    {...rest}
+  >
+    <span class="button_inner">
+      {variant !== "link" && <span class="button_fill" aria-hidden="true" />}
+      {isWritten && (
+        <span class="button_text text-style-trim">
+          <Fragment set:html={content} />
+        </span>
+      )}
+      {variant === "main" && showArrow && (
+        <Icon
+          class:list={["button_mark", showArrow === "down" && "down"]}
+          src={marks.arrow}
+        />
+      )}
+      {variant === "play" && (
+        <Fragment>
+          <Icon class="button_mark button_play" src={play} />
+          <Icon class="button_mark button_pause" src={pause} />
+        </Fragment>
+      )}
+      {variant === "close" && <Icon class="button_mark" src={marks.close} />}
+      {variant === "arrow" && <Icon class="button_mark" src={marks.arrow} />}
+    </span>
+  </Tag>
+)}
+
+<style is:global>
+  @layer components {
+    .button_wrap {
+      --_height: 3.375rem;
+      --_padding: 1.5rem;
+      --_font-size: 1.125rem;
+      --_mark-size: 1.25rem;
+      display: inline-flex;
+      color: var(--button-text);
+      border-radius: var(--radius-round);
+      font-size: var(--_font-size);
+      font-weight: var(--primary-semibold);
+      line-height: var(--line-height-medium);
+      letter-spacing: var(--letter-spacing-normal);
+      text-align: center;
+      text-decoration: none;
+      transition: color var(--button-duration) var(--button-ease);
+
+      &.medium {
+        --_height: 4.375rem;
+        --_padding: 2rem;
+      }
+      &.large {
+        --_height: 5.3125rem;
+        --_padding: 2.25rem;
+        --_font-size: 1.5rem;
+      }
+      &:is(.play, .close, .arrow) {
+        --_height: 2.75rem;
+        --_padding: 0;
+        &:is(.medium, .large) {
+          --_height: 3.5rem;
+          --_mark-size: 1.5rem;
+        }
+        & .button_inner {
+          width: var(--_height);
+        }
+      }
+
+      &.secondary {
+        --button-background: var(--button-2-background);
+        --button-text: var(--button-2-text);
+        --button-border: var(--button-2-border);
+        --button-background-hover: var(--button-2-background-hover);
+        --button-text-hover: var(--button-2-text-hover);
+        --button-border-hover: var(--button-2-border-hover);
+      }
+
+      &:focus-visible {
+        outline: var(--focus-width) solid var(--text);
+        outline-offset: var(--focus-offset);
+      }
+      &:active:not(:disabled) .button_inner {
+        scale: 0.96;
+      }
+      &:disabled {
+        cursor: not-allowed;
+        opacity: 0.5;
+      }
+      @media (hover: hover) {
+        &:hover:not(:disabled) {
+          color: var(--button-text-hover);
+          & .button_inner {
+            border-color: var(--button-border-hover);
+          }
+          & .button_fill {
+            scale: 1;
+          }
+        }
+      }
+    }
+
+    /* The press and the fill live inside, so a card can stretch the button's
+       hit area over itself without the button becoming its container. */
+    .button_inner {
+      position: relative;
+      isolation: isolate;
+      display: inline-flex;
+      flex-grow: 1;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-1);
+      min-height: var(--_height);
+      padding-inline: var(--_padding);
+      background-color: var(--button-background);
+      border: var(--border-width) solid var(--button-border);
+      border-radius: inherit;
+      overflow: clip;
+      transition:
+        scale var(--hover-duration) var(--hover-ease),
+        border-color var(--button-duration) var(--button-ease);
+    }
+
+    .button_fill {
+      position: absolute;
+      inset: calc(var(--border-width) * -1);
+      z-index: -1;
+      background-color: var(--button-background-hover);
+      border-radius: inherit;
+      scale: 0;
+      transition: scale var(--button-duration) var(--button-ease);
+    }
+
+    .button_wrap .button_mark {
+      --_size: var(--_mark-size);
+    }
+
+    .button_wrap.back .button_mark {
+      rotate: 180deg;
+    }
+
+    .button_wrap .button_mark.down {
+      rotate: 90deg;
+    }
+
+    .button_wrap.play .button_pause {
+      display: none;
+    }
+
+    .button_wrap.play[aria-pressed="true"] {
+      & .button_play {
+        display: none;
+      }
+      & .button_pause {
+        display: block;
+      }
+    }
+
+    .button_wrap.link {
+      --button-text: var(--link-text);
+      --button-text-hover: var(--link-text-hover);
+      border-radius: 0;
+      font-size: inherit;
+      font-weight: var(--primary-medium);
+      letter-spacing: inherit;
+
+      & .button_inner {
+        min-height: 0;
+        padding: var(--space-1) 0;
+        background: linear-gradient(
+            var(--link-border-hover),
+            var(--link-border-hover)
+          )
+          no-repeat border-box 100% 100% / 0 var(--border-width);
+        border: 0;
+        border-bottom: var(--border-width) solid var(--link-border);
+        transition:
+          scale var(--hover-duration) var(--hover-ease),
+          background-size var(--button-duration) var(--button-ease);
+      }
+      @media (hover: hover) {
+        &:hover:not(:disabled) .button_inner {
+          border-color: var(--link-border);
+          background-position: 0 100%;
+          background-size: 100% var(--border-width);
+        }
+      }
+    }
+  }
+</style>

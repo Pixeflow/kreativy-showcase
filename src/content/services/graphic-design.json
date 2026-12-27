@@ -1,0 +1,24 @@
+{
+  "title": "Graphic Design",
+  "text": "Beautiful designs are at the heart of great branding. Our talented graphic artists ensure your brand makes a lasting impression through stunning visuals.",
+  "image": "../../assets/images/services/graphic-design.webp",
+  "imageAlt": "White letter A sculptures beside a wristwatch",
+  "points": [
+    "Brand Strategy Development",
+    "Illustration",
+    "Logo Design",
+    "3D Design"
+  ],
+  "order": 2,
+  "fr": {
+    "title": "Design graphique",
+    "text": "Un beau design est au cœur des grandes marques. Nos graphistes de talent veillent à ce que la vôtre marque les esprits grâce à des visuels saisissants.",
+    "imageAlt": "Sculptures blanches en forme de A à côté d’une montre",
+    "points": [
+      "Stratégie de marque",
+      "Illustration",
+      "Création de logo",
+      "Design 3D"
+    ]
+  }
+}

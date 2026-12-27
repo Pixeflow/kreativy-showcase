@@ -1,0 +1,56 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"li"> & {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** Heading text. */
+  heading: string;
+  /** Body text. */
+  text?: string;
+};
+
+const {
+  render = true,
+  heading,
+  text,
+  class: className,
+  ...rest
+} = Astro.props;
+---
+
+{render && heading && (
+  <li class:list={["perk_wrap", className]} {...rest}>
+    <h3 class="perk_title text-style-xlarge">{heading}</h3>
+    {text && <p class="perk_text text-style-main">{text}</p>}
+  </li>
+)}
+
+<style is:global>
+  @layer components {
+    .perk_wrap {
+      --_gap: 1.5rem;
+      --_padding: 2.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_gap);
+      padding-block: var(--_padding);
+      border-bottom: var(--border-width) solid var(--border);
+
+      @media (width >= 64rem) {
+        --_gap: 3rem;
+        --_padding: 3.5rem;
+      }
+    }
+
+    .perk_title,
+    .perk_text {
+      text-box: normal;
+      text-wrap: wrap;
+    }
+
+    .perk_text {
+      color: var(--text-2);
+    }
+  }
+</style>

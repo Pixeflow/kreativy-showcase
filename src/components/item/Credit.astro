@@ -1,0 +1,53 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"div"> & {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** Role on the project. */
+  job: string;
+  /** Who did it. */
+  name: string;
+};
+
+const {
+  render = true,
+  job,
+  name,
+  class: className,
+  ...rest
+} = Astro.props;
+---
+
+{render && name && (
+  <div class:list={["credit_wrap", "text-style-large", className]} {...rest}>
+    <p class="credit_role">{job}</p>
+    <p class="credit_name">{name}</p>
+  </div>
+)}
+
+<style is:global>
+  @layer components {
+    .credit_wrap {
+      --_gap: 1rem;
+      --_padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_gap);
+      padding-block: var(--_padding) calc(var(--_padding) * 2);
+      border-bottom: var(--border-width) solid var(--border);
+      text-box: normal;
+
+      @media (width >= 64rem) {
+        --_padding: 2rem;
+        flex-direction: row;
+        justify-content: space-between;
+        padding-block: 0 var(--_padding);
+      }
+    }
+
+    .credit_role {
+      color: color-mix(in lab, var(--text) 65%, var(--background));
+    }
+  }
+</style>

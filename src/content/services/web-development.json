@@ -1,0 +1,13 @@
+{
+  "title": "Web Development",
+  "text": "Let our tech wizards weave their magic online. We create dynamic websites that captivate your audience and provide seamless user experiences.",
+  "image": "../../assets/images/services/web-development.webp",
+  "imageAlt": "Developer typing code on a laptop",
+  "parent": "development",
+  "order": 5,
+  "fr": {
+    "title": "Développement web",
+    "text": "Laissez nos magiciens de la tech opérer en ligne. Nous créons des sites dynamiques qui captivent votre public et offrent une expérience fluide.",
+    "imageAlt": "Développeur écrivant du code sur un ordinateur portable"
+  }
+}

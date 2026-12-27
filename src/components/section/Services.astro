@@ -1,0 +1,372 @@
+---
+import type { ComponentProps } from "astro/types";
+import Section from "@/components/wrapper/Section.astro";
+import { slotContent } from "@/utils/slots.ts";
+
+type Props = Pick<ComponentProps<typeof Section>, "render" | "theme" | "id"> & {
+  /** Heading text. */
+  heading: string;
+  /** Body text. */
+  text?: string;
+  /** Number the items. */
+  numbered?: boolean;
+  /** Show each item's image under the cursor. Defaults to `true`. */
+  hoverImages?: boolean;
+};
+
+const {
+  render = true,
+  theme = "light",
+  heading,
+  text,
+  numbered = false,
+  hoverImages = true,
+  ...rest
+} = Astro.props;
+
+const content = await slotContent(Astro.slots);
+---
+
+<Section
+  render={render && Boolean(content)}
+  theme={theme}
+  paddingTop="none"
+  paddingBottom="none"
+  containerClass="width-full max-width-full"
+  {...rest}
+>
+  <div
+    class:list={[
+      "services_wrap",
+      numbered && "numbered",
+      hoverImages && "hover-images",
+    ]}
+  >
+    <div class="services_stage">
+      <div class="services_float" aria-hidden="true"></div>
+      <div class="services_content">
+        <div class="services_header">
+          <h2 class="services_title text-style-h3">{heading}</h2>
+          {text && <p class="services_text text-style-large">{text}</p>}
+        </div>
+        <div class="services_layout">
+          <div class="services_progress" aria-hidden="true">
+            <div class="services_fill"></div>
+          </div>
+          <div class="services_list">
+            <Fragment set:html={content} />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</Section>
+
+<script>
+  import { gsap, MOTION } from "@/utils/motion.ts";
+
+  const WIDE = `${MOTION} and (width >= 64rem) and (height >= 40rem)`;
+  const NARROW = `${MOTION} and (width < 64rem)`;
+  const POINTER = "(hover: hover) and (pointer: fine) and (width >= 64rem)";
+  const PACE = 0.6;
+
+  for (const wrap of document.querySelectorAll<HTMLElement>(".services_wrap")) {
+    const stage = wrap.querySelector<HTMLElement>(".services_stage");
+    const float = wrap.querySelector<HTMLElement>(".services_float");
+    const list = wrap.querySelector<HTMLElement>(".services_list");
+    const fill = wrap.querySelector<HTMLElement>(".services_fill");
+    const items = [...wrap.querySelectorAll<HTMLElement>(".service_wrap")];
+    const progress = wrap.querySelector<HTMLElement>(".services_progress");
+    if (!stage || !float || !list || !fill || !progress) continue;
+
+    const visuals = items.map((item) =>
+      item.querySelector<HTMLElement>(".service_visual"),
+    );
+    for (const visual of visuals) if (visual) float.append(visual);
+
+    const media = gsap.matchMedia();
+
+    media.add(WIDE, () => {
+      wrap.classList.add("pinned");
+      const travel = () =>
+        Math.max(list.offsetWidth - progress.offsetWidth, 0);
+      const measure = () =>
+        wrap.style.setProperty("--services-travel", `${travel() * PACE}px`);
+      const activate = (amount: number) => {
+        const current = Math.round(amount * (items.length - 1));
+        items.forEach((item, index) =>
+          item.classList.toggle("active", index === current),
+        );
+      };
+      measure();
+      activate(0);
+
+      gsap
+        .timeline({
+          defaults: { ease: "none", duration: 1 },
+          scrollTrigger: {
+            trigger: wrap,
+            start: "top top",
+            end: "bottom bottom",
+            scrub: true,
+            invalidateOnRefresh: true,
+            onRefreshInit: measure,
+            onUpdate: (self) => activate(self.progress),
+          },
+        })
+        .to(list, { x: () => -travel() }, 0)
+        .fromTo(fill, { scaleX: 1 / items.length }, { scaleX: 1 }, 0);
+
+      return () => {
+        wrap.classList.remove("pinned");
+        wrap.style.removeProperty("--services-travel");
+      };
+    });
+
+    media.add(NARROW, () => {
+      gsap.fromTo(
+        fill,
+        { scaleY: 0 },
+        {
+          scaleY: 1,
+          ease: "none",
+          scrollTrigger: {
+            trigger: list,
+            start: "top 70%",
+            end: "bottom 70%",
+            scrub: true,
+          },
+        },
+      );
+    });
+
+    if (!wrap.classList.contains("hover-images")) continue;
+
+    media.add(POINTER, () => {
+      wrap.classList.add("floating");
+      const reduced = !window.matchMedia(MOTION).matches;
+      const follow = { duration: 0.8, ease: "power3" };
+      const moveX = gsap.quickTo(float, "x", follow);
+      const moveY = gsap.quickTo(float, "y", follow);
+      let shown = -1;
+
+      const onMove = (event: PointerEvent) => {
+        const target = event.target;
+        const item =
+          target instanceof Element ? target.closest(".service_wrap") : null;
+        const index = items.findIndex((entry) => entry === item);
+        const area = stage.getBoundingClientRect();
+        const x = event.clientX - area.left - float.offsetWidth / 2;
+        const y = event.clientY - area.top - float.offsetHeight / 2;
+        if (reduced || (shown < 0 && index >= 0)) {
+          moveX(x, x);
+          moveY(y, y);
+        } else {
+          moveX(x);
+          moveY(y);
+        }
+        show(index);
+      };
+      const show = (index: number) => {
+        if (index === shown) return;
+        shown = index;
+        visuals.forEach((visual, order) =>
+          visual?.classList.toggle("active", order === index),
+        );
+      };
+      const onLeave = () => show(-1);
+
+      stage.addEventListener("pointermove", onMove);
+      stage.addEventListener("pointerover", onMove);
+      stage.addEventListener("pointerleave", onLeave);
+      return () => {
+        wrap.classList.remove("floating");
+        show(-1);
+        stage.removeEventListener("pointermove", onMove);
+        stage.removeEventListener("pointerover", onMove);
+        stage.removeEventListener("pointerleave", onLeave);
+      };
+    });
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    .services_wrap {
+      --services-inset: max(
+        var(--site-margin),
+        (100vw - var(--max-width-main)) / 2
+      );
+      --_header-gap: 2rem;
+      --_content-gap: 3.5rem;
+      --_layout-gap: 1.5rem;
+      --_list-gap: 2.5rem;
+      --_slide-gap: 33vw;
+      width: 100%;
+
+      @media (width >= 64rem) {
+        --_header-gap: 8.3125rem;
+        --_content-gap: 6rem;
+        --_layout-gap: 4rem;
+        --_list-gap: 4rem;
+      }
+
+      &.pinned {
+        height: calc(max(100svh, 40rem) + var(--services-travel, 0px));
+      }
+    }
+
+    .services_stage {
+      position: relative;
+      isolation: isolate;
+      padding-block: var(--section-space-medium);
+      background-color: var(--background);
+      overflow: clip;
+
+      .pinned > & {
+        position: sticky;
+        top: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        height: max(100svh, 40rem);
+        padding-block: 0;
+      }
+    }
+
+    /* Inverting and then blending by difference gives back the design's own
+       colors on white, and flips them wherever an image passes behind. */
+    .services_content {
+      display: flex;
+      flex-direction: column;
+      gap: var(--_content-gap);
+      padding-inline: var(--services-inset);
+
+      .floating & {
+        filter: invert(1);
+        mix-blend-mode: difference;
+      }
+    }
+
+    .services_header {
+      display: flex;
+      flex-direction: column;
+      gap: var(--_header-gap);
+
+      @media (width >= 64rem) {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .services_title,
+    .services_text {
+      text-box: normal;
+    }
+
+    .services_title {
+      white-space: pre-line;
+
+      .hover-images & {
+        max-width: 5em;
+
+        @media (width >= 64rem) {
+          flex: none;
+          width: 4.53em;
+        }
+      }
+    }
+
+    .services_text {
+      color: var(--text-2);
+
+      @media (width >= 64rem) {
+        max-width: 48.5rem;
+      }
+    }
+
+    .services_layout {
+      display: flex;
+      gap: var(--_layout-gap);
+
+      @media (width >= 64rem) {
+        flex-direction: column;
+      }
+    }
+
+    .services_progress {
+      flex: none;
+      width: 0.25rem;
+      background-color: var(--background-3);
+
+      @media (width >= 64rem) {
+        width: 100%;
+        height: 0.125rem;
+      }
+    }
+
+    .services_fill {
+      width: 100%;
+      height: 100%;
+      background-color: var(--text);
+      transform: scaleY(0);
+      transform-origin: top;
+
+      @media (width >= 64rem) {
+        height: 0.25rem;
+        translate: 0 -0.0625rem;
+        transform: scaleX(0);
+        transform-origin: left;
+      }
+    }
+
+    .services_list {
+      counter-reset: service;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_list-gap);
+
+      @media (width >= 64rem) {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .pinned & {
+        display: flex;
+        flex-direction: row;
+        gap: var(--_slide-gap);
+        width: max-content;
+
+        > * {
+          flex: none;
+          width: min(34.25rem, 40vw);
+          opacity: 0.72;
+          transition: opacity var(--button-duration) var(--button-ease);
+        }
+        > :is(.active, :hover) {
+          opacity: 1;
+        }
+      }
+    }
+
+    .services_float {
+      display: none;
+      position: absolute;
+      top: 0;
+      inset-inline-start: 0;
+      width: 22rem;
+      aspect-ratio: 4 / 5;
+      pointer-events: none;
+
+      .floating & {
+        display: block;
+
+        > * {
+          display: block;
+          filter: contrast(1.25);
+        }
+      }
+    }
+  }
+</style>

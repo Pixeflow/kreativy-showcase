@@ -1,0 +1,322 @@
+---
+import type { ComponentProps } from "astro/types";
+import search from "@/assets/icons/search.svg";
+import Selector from "@/components/item/Selector.astro";
+import Icon from "@/components/media/Icon.astro";
+import Section from "@/components/wrapper/Section.astro";
+import { slotContent } from "@/utils/slots.ts";
+import { getI18n } from "@/i18n/index.ts";
+
+type Props = Pick<ComponentProps<typeof Section>, "render" | "theme" | "id"> & {
+  /** Heading text. */
+  heading: string;
+  /** Topics to filter by. Each article lists its own in `data-topics`. */
+  topics: string[];
+  /**
+   * Articles shown at first, and added by each `LOAD MORE`. Defaults to 6.
+   *
+   * @min 1
+   * @int
+   */
+  pageSize?: number;
+};
+
+const { t } = getI18n(Astro.currentLocale);
+const {
+  render = true,
+  theme = "light",
+  heading,
+  topics,
+  pageSize = 6,
+  ...rest
+} = Astro.props;
+
+const content = await slotContent(Astro.slots);
+---
+
+<Section render={render && Boolean(content)} theme={theme} {...rest}>
+  <div class="articles_wrap" data-page-size={pageSize}>
+    <div class="articles_header">
+      <h2 class="articles_title text-style-h3">{heading}</h2>
+      <div class="articles_search text-style-main" role="search">
+        <input
+          class="articles_input"
+          type="search"
+          name="search"
+          placeholder={t("Search")}
+          aria-label={t("Search insights")}
+        />
+        <Icon src={search} />
+      </div>
+    </div>
+    <fieldset class="articles_topics">
+      <legend class="articles_legend text-style-large">{t("Topics:")}</legend>
+      <div class="articles_options">
+        <Selector name="topic" label={t("All Topics")} value="" checked />
+        {topics.map((topic) => (
+          <Selector name="topic" label={t(topic)} value={topic} />
+        ))}
+      </div>
+    </fieldset>
+    <div class="articles_list">
+      <Fragment set:html={content} />
+    </div>
+    <p
+      class="articles_empty text-style-main"
+      role="status"
+      data-message={t("No insights match your search.")}
+    ></p>
+    <p class="articles_footer text-style-main" hidden>
+      <button class="articles_more link-underline always" type="button">
+        {t("LOAD MORE INSIGHTS")}
+      </button>
+    </p>
+  </div>
+</Section>
+
+<script>
+  import { gsap, MOTION, reveal, ScrollTrigger } from "@/utils/motion.ts";
+
+  for (const wrap of document.querySelectorAll<HTMLElement>(".articles_wrap")) {
+    const articles = [...wrap.querySelectorAll<HTMLElement>(".insight_wrap")];
+    const boxes = [
+      ...wrap.querySelectorAll<HTMLInputElement>(".articles_options input"),
+    ];
+    const all = boxes[0];
+    const input = wrap.querySelector<HTMLInputElement>(".articles_input");
+    const empty = wrap.querySelector<HTMLElement>(".articles_empty");
+    const footer = wrap.querySelector<HTMLElement>(".articles_footer");
+    const more = wrap.querySelector<HTMLButtonElement>(".articles_more");
+    if (!all || !input || !empty || !footer || !more) continue;
+
+    const page = Number(wrap.dataset.pageSize) || articles.length;
+    let limit = page;
+
+    const update = () => {
+      const chosen = boxes
+        .filter((box) => box !== all && box.checked)
+        .map(({ value }) => value);
+      const query = input.value.trim().toLowerCase();
+      const matches = articles.filter((article) => {
+        const own = (article.dataset.topics ?? "").split("|");
+        return (
+          (!chosen.length || chosen.some((topic) => own.includes(topic))) &&
+          (article.textContent ?? "").toLowerCase().includes(query)
+        );
+      });
+      const shown = matches.slice(0, limit);
+      for (const article of articles) article.hidden = !shown.includes(article);
+      footer.hidden = matches.length <= limit;
+      empty.textContent = matches.length
+        ? ""
+        : (empty.dataset.message ?? "");
+      ScrollTrigger.refresh();
+      return shown;
+    };
+
+    for (const box of boxes) {
+      box.addEventListener("change", () => {
+        if (box === all) {
+          for (const other of boxes) other.checked = other === all;
+        } else {
+          all.checked = !boxes.some((other) => other !== all && other.checked);
+        }
+        limit = page;
+        update();
+      });
+    }
+    input.addEventListener("input", () => {
+      limit = page;
+      update();
+    });
+    more.addEventListener("click", () => {
+      const from = limit;
+      limit += page;
+      const added = update().slice(from);
+      added[0]
+        ?.querySelector<HTMLElement>("a")
+        ?.focus({ preventScroll: true });
+      if (!window.matchMedia(MOTION).matches) return;
+      gsap.from(added, {
+        y: 48,
+        autoAlpha: 0,
+        duration: 1,
+        ease: "expo.out",
+        stagger: 0.08,
+        clearProps: "transform,opacity,visibility",
+      });
+    });
+    update();
+
+    gsap.matchMedia().add(MOTION, () => {
+      reveal([
+        ...wrap.querySelectorAll(".articles_header, .articles_topics"),
+        ...articles.slice(0, page),
+      ]);
+    });
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    .articles_wrap {
+      --_gap: 2.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_gap);
+      width: 100%;
+      min-width: 0;
+
+      @media (width >= 64rem) {
+        --_gap: 5rem;
+      }
+    }
+
+    .articles_header {
+      --_header-gap: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_header-gap);
+
+      @media (width >= 48rem) {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .articles_title {
+      text-box: normal;
+    }
+
+    .articles_search {
+      --_search-padding: 1.5rem;
+      display: flex;
+      align-items: center;
+      height: 3.1875rem;
+      padding-inline: var(--_search-padding);
+      background-color: var(--background-2);
+      border-radius: var(--radius-round);
+
+      &:has(:focus-visible) {
+        outline: var(--focus-width) solid var(--text);
+        outline-offset: var(--focus-offset);
+      }
+      @media (width >= 48rem) {
+        width: min(28.6875rem, 45%);
+      }
+      @media (width >= 64rem) {
+        height: 3.8125rem;
+      }
+    }
+
+    .articles_input {
+      flex: 1;
+      min-width: 0;
+      padding: 0;
+      background-color: transparent;
+      border: 0;
+      color: var(--text);
+      font: inherit;
+      letter-spacing: inherit;
+      outline: none;
+
+      &::placeholder {
+        color: color-mix(in lab, var(--text) 65%, var(--background));
+        opacity: 1;
+      }
+      &::-webkit-search-cancel-button {
+        display: none;
+      }
+    }
+
+    .articles_topics {
+      --_topics-gap: 1.5rem;
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+
+      @media (width >= 64rem) {
+        --_topics-gap: 1.5rem;
+        display: flex;
+        gap: var(--_topics-gap);
+      }
+    }
+
+    .articles_legend {
+      --_legend-end: 1.5rem;
+      margin-bottom: var(--_topics-gap);
+      padding: 0;
+      text-box: normal;
+
+      @media (width >= 64rem) {
+        float: inline-start;
+        flex: none;
+        margin: 0;
+      }
+    }
+
+    /* On small screens the topics scroll sideways, edge to edge. */
+    .articles_options {
+      --_options-gap: 0.5rem;
+      --_bleed: calc(var(--site-margin) * -1);
+      --_room: 0.5rem;
+      display: flex;
+      gap: var(--_options-gap);
+      margin-inline: var(--_bleed);
+      padding-block: var(--_room);
+      padding-inline: var(--site-margin);
+      overflow-x: auto;
+      scrollbar-width: none;
+
+      > * {
+        flex: none;
+      }
+      @media (width >= 64rem) {
+        flex-wrap: wrap;
+        max-width: 72rem;
+        margin: 0;
+        padding: 0;
+        overflow: visible;
+      }
+    }
+
+    .articles_list {
+      --_list-gap: 1.5rem;
+      display: grid;
+      gap: var(--_list-gap);
+
+      > [hidden] {
+        display: none;
+      }
+      &:not(:has(> :not([hidden]))) {
+        display: none;
+      }
+      @media (width >= 48rem) {
+        --_list-gap: 0rem;
+        border-top: var(--border-width) solid var(--border);
+      }
+    }
+
+    .articles_empty,
+    .articles_footer {
+      text-box: normal;
+
+      &:is(:empty, [hidden]) {
+        display: none;
+      }
+    }
+
+    .articles_more {
+      padding: 0;
+      background-color: transparent;
+      border: 0;
+      color: inherit;
+      font: inherit;
+      font-weight: var(--primary-medium);
+      letter-spacing: inherit;
+      cursor: pointer;
+    }
+  }
+</style>

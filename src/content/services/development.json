@@ -1,0 +1,22 @@
+{
+  "title": "Development",
+  "text": "Let our tech wizards weave their magic online. We create dynamic websites that captivate your audience and provide seamless user experiences.",
+  "points": [
+    "Website and App Development",
+    "Content Management Systems (CMS)",
+    "No-Code Development (Webflow & Framer)",
+    "Backend Development"
+  ],
+  "listed": false,
+  "order": 7,
+  "fr": {
+    "title": "Développement",
+    "text": "Laissez nos magiciens de la tech opérer en ligne. Nous créons des sites dynamiques qui captivent votre public et offrent une expérience fluide.",
+    "points": [
+      "Développement de sites et d’applications",
+      "Systèmes de gestion de contenu (CMS)",
+      "Développement no-code (Webflow et Framer)",
+      "Développement back-end"
+    ]
+  }
+}

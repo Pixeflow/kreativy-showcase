@@ -1,0 +1,103 @@
+---
+import type { ComponentProps } from "astro/types";
+import Section from "@/components/wrapper/Section.astro";
+import { slotContent } from "@/utils/slots.ts";
+
+type Props = Pick<ComponentProps<typeof Section>, "render" | "theme" | "id"> & {
+  /** Heading text. */
+  heading: string;
+  /** Body text. */
+  text?: string;
+};
+
+const {
+  render = true,
+  theme = "light",
+  heading,
+  text,
+  ...rest
+} = Astro.props;
+
+const content = await slotContent(Astro.slots);
+---
+
+<Section
+  render={render && Boolean(content)}
+  theme={theme}
+  paddingTop="small"
+  paddingBottom="small"
+  {...rest}
+>
+  <div class="perks_wrap">
+    <h2 class="perks_title text-style-h3">{heading}</h2>
+    {text && <p class="perks_text text-style-large">{text}</p>}
+    <ul class="perks_list">
+      <Fragment set:html={content} />
+    </ul>
+  </div>
+</Section>
+
+<script>
+  import { gsap, MOTION, reveal } from "@/utils/motion.ts";
+
+  for (const wrap of document.querySelectorAll<HTMLElement>(".perks_wrap")) {
+    gsap.matchMedia().add(MOTION, () => {
+      reveal(wrap.querySelectorAll(".perks_title, .perks_text, .perk_wrap"));
+    });
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    .perks_wrap {
+      --_gap: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_gap);
+      width: 100%;
+
+      @media (width >= 64rem) {
+        --_gap: 5rem;
+      }
+    }
+
+    .perks_title,
+    .perks_text {
+      text-box: normal;
+    }
+
+    .perks_title {
+      max-width: 9.2em;
+      text-wrap: wrap;
+    }
+
+    .perks_text {
+      color: var(--text-2);
+
+      @media (width >= 64rem) {
+        width: calc(100% * 680 / 1344);
+        margin-inline-start: auto;
+      }
+    }
+
+    .perks_list {
+      --_column-gap: 2.5rem;
+      display: grid;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+
+      @media (width >= 48rem) {
+        grid-template-columns: 1fr 1fr;
+        column-gap: var(--_column-gap);
+      }
+      @media (width >= 64rem) {
+        --_column-gap: 4rem;
+        --_row-gap: 2.5rem;
+        row-gap: var(--_row-gap);
+        width: calc(100% * 964 / 1344);
+        margin-inline-start: auto;
+      }
+    }
+  }
+</style>

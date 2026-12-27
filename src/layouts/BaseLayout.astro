@@ -1,0 +1,56 @@
+---
+import "@/styles/global.css";
+import BaseHead from "@/components/utility/BaseHead.astro";
+import Loader from "@/components/utility/Loader.astro";
+import PageTransition from "@/components/utility/PageTransition.astro";
+import SmoothScroll from "@/components/utility/SmoothScroll.astro";
+import SkipLink from "@/components/global/SkipLink.astro";
+import Nav from "@/components/global/Nav.astro";
+import Footer from "@/components/global/Footer.astro";
+import { getI18n } from "@/i18n/index.ts";
+import type { SeoProps } from "@/types.ts";
+
+type Props = SeoProps & {
+  /** Theme for the whole page. `inherit` leaves the root defaults in place. */
+  theme?: "inherit" | "light" | "dark" | "brand";
+  /**
+   * Lay the nav over the page rather than leaving it in flow, so the first
+   * section starts underneath it. Give that section
+   * `paddingTop="navoverlap"` to clear the bar.
+   */
+  navOverlap?: boolean;
+  /** Text color of the nav, chosen for the section it sits on. */
+  navVariant?: "light" | "dark";
+  /** Play the logo intro on the first page of a visit. */
+  loader?: boolean;
+};
+
+const { locale } = getI18n(Astro.currentLocale);
+const {
+  theme = "inherit",
+  navOverlap = false,
+  navVariant = theme === "dark" ? "light" : "dark",
+  loader = false,
+  schemaType = "WebPage",
+  ...seo
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang={locale} class:list={[theme !== "inherit" && `theme-${theme}`]}>
+  <head>
+    <BaseHead {...seo} schemaType={schemaType} />
+    <slot name="head" />
+  </head>
+  <body>
+    <PageTransition />
+    <Loader render={loader} />
+    <SkipLink />
+    <Nav variant={navVariant} navOverlap={navOverlap} />
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <Footer />
+    <SmoothScroll />
+  </body>
+</html>

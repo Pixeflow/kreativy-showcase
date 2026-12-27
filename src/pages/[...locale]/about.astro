@@ -1,0 +1,152 @@
+---
+import Layout from "@/layouts/BaseLayout.astro";
+import PageHero from "@/components/section/PageHero.astro";
+import Gallery from "@/components/section/Gallery.astro";
+import Statement from "@/components/section/Statement.astro";
+import Story from "@/components/section/Story.astro";
+import StoryRow from "@/components/item/StoryRow.astro";
+import Team from "@/components/section/Team.astro";
+import Member from "@/components/item/Member.astro";
+import Stats from "@/components/section/Stats.astro";
+import Stat from "@/components/item/Stat.astro";
+import Awards from "@/components/section/Awards.astro";
+import Award from "@/components/item/Award.astro";
+import AwardList from "@/components/section/AwardList.astro";
+import AwardEntry from "@/components/item/AwardEntry.astro";
+import Testimonials from "@/components/section/Testimonials.astro";
+import Testimonial from "@/components/item/Testimonial.astro";
+import Clients from "@/components/section/Clients.astro";
+import Client from "@/components/item/Client.astro";
+import { AWARDS } from "@/data/awards.ts";
+import { TEAM } from "@/data/team.ts";
+import { getCompanyBrands, getTestimonials } from "@/utils/content.ts";
+import award_badge from "@/assets/images/award-agency-of-the-year.webp";
+import office_1 from "@/assets/images/about/office-1.webp";
+import office_2 from "@/assets/images/about/office-2.webp";
+import office_3 from "@/assets/images/about/office-3.webp";
+import workshop from "@/assets/images/about/workshop.webp";
+import { getI18n, localePaths } from "@/i18n/index.ts";
+
+export const getStaticPaths = () => localePaths();
+
+const { locale, t, localize, path } = getI18n(Astro.currentLocale);
+
+const testimonials = await getTestimonials(locale);
+const brands = await getCompanyBrands();
+---
+
+<Layout
+  title={t("About us")}
+  description={t("Meet Kreativy, a friendly digital agency in Sydney. Get to know our story, our team, and the awards our design work has won along the way.")}
+>
+  <!-- hero -->
+  <PageHero
+    heading={t("About our agency.")}
+    text={t("Our mission is to turn your dreams into reality, one pixel at a time. With a diverse team of designers, developers, and innovators, we're constantly pushing the boundaries of what's possible in the digital world.")}
+    note={t("Based in the vibrant heart of Sydney, Australia, Kreativy is not just a digital agency; we're your partners in creativity.")}
+    cursorLabel={t("Scroll")}
+  />
+  <!-- gallery -->
+  <Gallery
+    images={[
+      { image: office_1, alt: t("Shared lounge with tall windows") },
+      { image: office_2, alt: t("Team laughing together around a laptop") },
+      { image: office_3, alt: t("Two colleagues talking by the office window") },
+    ]}
+  />
+  <!-- statement -->
+  <Statement
+    text={t("Founded with a vision to redefine design through a modern and friendly lens, we've become more than just a design agency; we're a community of kindred spirits who share a passion for artistry and innovation.")}
+  />
+  <!-- story -->
+  <Story
+    id="story"
+    heading={t("Who are we?")}
+    image={workshop}
+    imageAlt={t("Three designers sketching ideas on a glass wall")}
+  >
+    <StoryRow
+      eyebrow={t("We're the designers who believe in the power of a warm smile and a friendly chat.")}
+      text={t("We thrive on turning your wildest design aspirations into stunning realities. At Kreativy, every project is a collaboration, every client is a friend, and every design is a work of art crafted with care and enthusiasm.")}
+    />
+    <StoryRow
+      eyebrow={t("Ready to build unforgettable brands, Kreativy®Studio.")}
+      text={t("We're here to make your design dreams come true.")}
+    />
+  </Story>
+  <!-- team -->
+  <Team
+    id="team"
+    heading={t("Our Team")}
+    text={t("Our team is a tight-knit family of designers, artists, and visionaries, all bound by the same creative enthusiasm.")}
+    linkText={t("Are you our next team member?")}
+    linkLabel={t("SEE OPENINGS")}
+    linkHref={path("/careers")}
+  >
+    {localize(TEAM).map((member) => (
+      <Member {...member} />
+    ))}
+  </Team>
+  <!-- stats -->
+  <Stats id="stats">
+    <Stat
+      heading={t("150+ completed projects")}
+      text={t("Over 150 projects successfully delivered.")}
+    />
+    <Stat
+      heading={t("9 main team members")}
+      text={t("Our core team consists of 9 experts.")}
+    />
+    <Stat
+      heading={t("300+ creative freelancers")}
+      text={t("We collaborate with 300+ creative freelancers.")}
+    />
+    <Stat
+      heading={t("25+ awards & featured")}
+      text={t("Recognized with 25+ awards and featured in industry publications.")}
+    />
+    <Stat
+      heading={t("10+ years experience")}
+      text={t("Bringing 10+ years of design experience to every project.")}
+    />
+    <Stat
+      heading={t("$25B+ revenue")}
+      text={t("Our work has contributed to over $25 billion in revenue.")}
+    />
+  </Stats>
+  <!-- awards -->
+  <Awards
+    id="awards"
+    heading={t("Awards")}
+    image={award_badge}
+    imageAlt={t("Awwwards Agency of the Year, nominated")}
+  >
+    {localize(AWARDS).map((award) => (
+      <Award {...award} />
+    ))}
+  </Awards>
+  <!-- award list -->
+  <AwardList heading={t("Awards")} headingNote={t("by year")}>
+    <AwardEntry heading="Webby Awards, People's Voice Winner" date="2021" />
+    <AwardEntry heading="Awwwards, SOTD" date="2021" />
+    <AwardEntry
+      heading="Creative Circle Award, Silver, Informational Sites & Apps"
+      date="2021"
+    />
+    <AwardEntry heading="Webby Awards, People's Voice Winner" date="2021" />
+    <AwardEntry heading="Webby Awards, People's Voice Winner" date="2021" />
+    <AwardEntry heading="Webby Awards, People's Voice Winner" date="2021" />
+  </AwardList>
+  <!-- testimonials -->
+  <Testimonials id="testimonials" heading={t("Our clients experiences")}>
+    {testimonials.map((testimonial) => (
+      <Testimonial {...testimonial} />
+    ))}
+  </Testimonials>
+  <!-- clients -->
+  <Clients id="clients">
+    {brands.map((brand) => (
+      <Client {...brand} />
+    ))}
+  </Clients>
+</Layout>

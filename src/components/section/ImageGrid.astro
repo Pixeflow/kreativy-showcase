@@ -1,0 +1,140 @@
+---
+import type { ComponentProps } from "astro/types";
+import Img from "@/components/media/Img.astro";
+import Section from "@/components/wrapper/Section.astro";
+import { slotContent } from "@/utils/slots.ts";
+
+type Props = Pick<
+  ComponentProps<typeof Section>,
+  "render" | "theme" | "id" | "paddingTop" | "paddingBottom"
+> & {
+  /** Images in order. Two fit a row unless one is `wide`. */
+  images: { image: ImageMetadata; alt?: string; wide?: boolean }[];
+  /** Load the images right away. Use it at the top of a page. */
+  priority?: boolean;
+};
+
+const {
+  render = true,
+  theme = "light",
+  paddingTop = "none",
+  paddingBottom = "none",
+  images,
+  priority = false,
+  ...rest
+} = Astro.props;
+
+const action = await slotContent(Astro.slots);
+---
+
+<Section
+  render={render && images.length > 0}
+  theme={theme}
+  paddingTop={paddingTop}
+  paddingBottom={paddingBottom}
+  {...rest}
+>
+  <div class="image-grid_wrap">
+    <div class="image-grid_list">
+      {images.map(({ image, alt, wide }) => (
+        <div class:list={["image-grid_item", wide && "wide"]}>
+          <div class="image-grid_mover">
+            <Img
+              src={image}
+              alt={alt}
+              variant="constrained"
+              sizes={wide ? "100vw" : "(width >= 48rem) 50vw, 100vw"}
+              loading={priority ? "eager" : "lazy"}
+              fetchPriority={priority ? "high" : "auto"}
+              fill
+            />
+          </div>
+        </div>
+      ))}
+    </div>
+    {action && (
+      <div class="image-grid_action">
+        <Fragment set:html={action} />
+      </div>
+    )}
+  </div>
+</Section>
+
+<script>
+  import { gsap, MOTION } from "@/utils/motion.ts";
+
+  for (const item of document.querySelectorAll<HTMLElement>(
+    ".image-grid_item",
+  )) {
+    gsap.matchMedia().add(MOTION, () => {
+      gsap.fromTo(
+        item.querySelector(".image-grid_mover"),
+        { scale: 1.15 },
+        {
+          scale: 1,
+          ease: "none",
+          scrollTrigger: {
+            trigger: item,
+            start: "top bottom",
+            end: "center center",
+            scrub: true,
+          },
+        },
+      );
+    });
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    .image-grid_wrap {
+      --_gap: 2.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_gap);
+      width: 100%;
+
+      @media (width >= 64rem) {
+        --_gap: 5rem;
+      }
+    }
+
+    .image-grid_list {
+      --_bleed: calc(var(--site-margin) * -1);
+      --_list-gap: 2rem;
+      display: grid;
+      margin-inline: var(--_bleed);
+
+      @media (width >= 48rem) {
+        --_bleed: 0;
+        grid-template-columns: 1fr 1fr;
+        gap: var(--_list-gap);
+      }
+    }
+
+    .image-grid_item {
+      position: relative;
+      aspect-ratio: 656 / 725;
+      background-color: var(--background-2);
+      overflow: clip;
+
+      &.wide {
+        grid-column: 1 / -1;
+        aspect-ratio: 1344 / 725;
+      }
+    }
+
+    .image-grid_mover {
+      position: absolute;
+      inset: 0;
+    }
+
+    .image-grid_action {
+      display: grid;
+
+      @media (width >= 48rem) {
+        justify-items: center;
+      }
+    }
+  }
+</style>

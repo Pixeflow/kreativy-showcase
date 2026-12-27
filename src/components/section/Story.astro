@@ -1,0 +1,112 @@
+---
+import type { ComponentProps } from "astro/types";
+import Img from "@/components/media/Img.astro";
+import Section from "@/components/wrapper/Section.astro";
+import { slotContent } from "@/utils/slots.ts";
+
+type Props = Pick<ComponentProps<typeof Section>, "render" | "theme" | "id"> & {
+  /** Heading text. */
+  heading: string;
+  /** Image under the text. */
+  image?: ImageMetadata;
+  /** Alt text. Omit for decorative images. */
+  imageAlt?: string;
+};
+
+const {
+  render = true,
+  theme = "light",
+  heading,
+  image,
+  imageAlt,
+  ...rest
+} = Astro.props;
+
+const content = await slotContent(Astro.slots);
+---
+
+<Section
+  render={render && Boolean(content)}
+  theme={theme}
+  paddingTop="small"
+  {...rest}
+>
+  <div class="story_wrap">
+    <h2 class="story_title text-style-h3">{heading}</h2>
+    <Fragment set:html={content} />
+    {image && (
+      <div class="story_visual">
+        <Img
+          src={image}
+          alt={imageAlt}
+          variant="constrained"
+          sizes="(width >= 64rem) 62vw, 100vw"
+          fill
+        />
+      </div>
+    )}
+  </div>
+</Section>
+
+<script>
+  import { gsap, MOTION, reveal } from "@/utils/motion.ts";
+
+  for (const wrap of document.querySelectorAll<HTMLElement>(".story_wrap")) {
+    gsap.matchMedia().add(MOTION, () => {
+      reveal(wrap.children);
+      const image = wrap.querySelector(".story_visual img");
+      if (image) {
+        gsap.fromTo(
+          image,
+          { scale: 1.2 },
+          {
+            scale: 1,
+            ease: "none",
+            scrollTrigger: {
+              trigger: wrap.querySelector(".story_visual"),
+              start: "top bottom",
+              end: "bottom top",
+              scrub: true,
+            },
+          },
+        );
+      }
+    });
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    .story_wrap {
+      --_gap: 2.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_gap);
+      width: 100%;
+
+      @media (width >= 64rem) {
+        --_gap: 5rem;
+      }
+    }
+
+    .story_title {
+      text-box: normal;
+    }
+
+    .story_visual {
+      --_bleed: calc(var(--site-margin) * -1);
+      position: relative;
+      aspect-ratio: 375 / 239;
+      margin-inline: var(--_bleed);
+      background-color: var(--background-2);
+      overflow: clip;
+
+      @media (width >= 64rem) {
+        --_bleed: 0;
+        width: calc(100% * 889 / 1344);
+        margin-inline-start: auto;
+        aspect-ratio: 889 / 499;
+      }
+    }
+  }
+</style>

@@ -1,0 +1,14 @@
+{
+  "title": "Graphic Designer",
+  "team": "Design",
+  "place": "Remote",
+  "hours": "Fulltime",
+  "link": "https://www.google.com",
+  "order": 4,
+  "fr": {
+    "title": "Designer graphique",
+    "team": "Design",
+    "place": "Télétravail",
+    "hours": "Temps plein"
+  }
+}

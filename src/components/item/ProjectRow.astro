@@ -1,0 +1,175 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import Img from "@/components/media/Img.astro";
+
+type Props = HTMLAttributes<"article"> & {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** Heading text. */
+  heading: string;
+  /** Body text. */
+  text?: string;
+  /** Categories shown as tags, each linking to its page. */
+  tags?: { label: string; href: string }[];
+  /** Project image. On desktop it shows on hover. */
+  image?: ImageMetadata;
+  /** Alt text. Omit for decorative images. */
+  imageAlt?: string;
+  /** Project link. */
+  href?: string;
+};
+
+const {
+  render = true,
+  heading,
+  text,
+  tags = [],
+  image,
+  imageAlt,
+  href = "#",
+  class: className,
+  ...rest
+} = Astro.props;
+---
+
+{render && heading && (
+  <article class:list={["project-row_wrap", className]} {...rest}>
+    <div class="project-row_visual">
+      {image && (
+        <Img
+          src={image}
+          alt={imageAlt}
+          variant="constrained"
+          sizes="(width >= 64rem) 28.3125rem, 100vw"
+          fill
+        />
+      )}
+    </div>
+    <h3 class="project-row_title">
+      <a class="project-row_link" href={href}>{heading}</a>
+    </h3>
+    <div class="project-row_content">
+      {text && <p class="project-row_text text-style-main">{text}</p>}
+      {tags.length > 0 && (
+        <ul class="project-row_tags text-style-small">
+          {tags.map(({ label, href: tagHref }) => (
+            <li>
+              <a class="project-row_tag" href={tagHref}>
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  </article>
+)}
+
+<style is:global>
+  @layer components {
+    .project-row_wrap {
+      --_gap: 1rem;
+      --_padding: 2.5rem;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_gap);
+      padding-bottom: var(--_padding);
+
+      @media (width >= 64rem) {
+        --_gap: 0;
+        flex-direction: row;
+        padding-block: var(--_padding);
+        border-bottom: var(--border-width) solid var(--border);
+      }
+    }
+
+    .project-row_visual {
+      --_bleed: calc(var(--site-margin) * -1);
+      --_visual-gap: 0.5rem;
+      position: relative;
+      aspect-ratio: 375 / 388;
+      margin-inline: var(--_bleed);
+      margin-bottom: var(--_visual-gap);
+      background-color: var(--background-2);
+      overflow: clip;
+
+      @media (width >= 48rem) {
+        aspect-ratio: 3 / 2;
+      }
+      @media (width >= 64rem) {
+        margin: 0;
+        aspect-ratio: auto;
+      }
+    }
+
+    .project-row_title {
+      margin: 0;
+      font-size: var(--h4);
+      font-weight: inherit;
+      line-height: 1;
+      letter-spacing: inherit;
+      text-box: normal;
+
+      @media (width >= 64rem) {
+        font-size: var(--h5);
+      }
+    }
+
+    /* The whole row opens the project. */
+    .project-row_link::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+
+    .project-row_content {
+      --_content-gap: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_content-gap);
+
+      @media (width >= 64rem) {
+        --_content-gap: 3rem;
+      }
+    }
+
+    .project-row_text {
+      color: var(--text-2);
+      text-box: normal;
+    }
+
+    .project-row_tags {
+      --_tags-gap: 0.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--_tags-gap);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      text-box: normal;
+    }
+
+    /* Above the row link, so each tag stays clickable. */
+    .project-row_tag {
+      --_tag-padding: 0.75rem;
+      position: relative;
+      z-index: 1;
+      display: block;
+      padding: var(--_tag-padding);
+      border: var(--border-width) solid transparent;
+      border-radius: var(--radius-round);
+      color: inherit;
+      text-decoration: none;
+      transition: opacity var(--button-duration) var(--button-ease);
+
+      &:is(:hover, :focus-visible) {
+        opacity: 0.7;
+      }
+
+      @media (width >= 64rem) {
+        --_tag-padding: 1rem;
+      }
+    }
+  }
+</style>

@@ -1,0 +1,107 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import Img from "@/components/media/Img.astro";
+import { getI18n } from "@/i18n/index.ts";
+
+type Props = Omit<HTMLAttributes<"li">, "role"> & {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** Member name. */
+  name: string;
+  /** Member role. */
+  role?: string;
+  /** Member photo. */
+  image?: ImageMetadata;
+};
+
+const { t } = getI18n(Astro.currentLocale);
+const {
+  render = true,
+  name,
+  role,
+  image,
+  class: className,
+  ...rest
+} = Astro.props;
+---
+
+{render && name && (
+  <li class:list={["member_wrap", className]} {...rest}>
+    <div class="member_photo">
+      {image && (
+        <Img
+          src={image}
+          alt={t("Portrait of {name}", { name: name })}
+          variant="constrained"
+          sizes="(width >= 48rem) 20rem, 11rem"
+          draggable="false"
+          fill
+        />
+      )}
+    </div>
+    <div class="member_content">
+      <p class="member_name text-style-main">{name}</p>
+      {role && <p class="member_role text-style-small">{role}</p>}
+    </div>
+  </li>
+)}
+
+<style is:global>
+  @layer components {
+    .member_wrap {
+      --_size: 11rem;
+      --_gap: 1.5rem;
+      --_drop: 2.5rem;
+      display: flex;
+      flex: none;
+      flex-direction: column;
+      gap: var(--_gap);
+      width: var(--_size);
+      text-align: center;
+
+      &:nth-child(odd) {
+        padding-top: var(--_drop);
+      }
+      @media (width >= 48rem) {
+        --_size: 20rem;
+        --_drop: 6.5rem;
+      }
+    }
+
+    .member_photo {
+      position: relative;
+      aspect-ratio: 1;
+      background-color: var(--background-3);
+      border-radius: var(--radius-round);
+      filter: grayscale(1);
+      overflow: clip;
+      transition: filter var(--button-duration) var(--button-ease);
+
+      @media (hover: hover) {
+        .member_wrap:hover & {
+          filter: grayscale(0);
+        }
+      }
+    }
+
+    .member_content {
+      --_content-gap: 0.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_content-gap);
+    }
+
+    .member_name,
+    .member_role {
+      text-box: normal;
+    }
+
+    .member_name {
+      font-weight: var(--primary-medium);
+    }
+
+    .member_role {
+      color: color-mix(in lab, var(--text) 65%, var(--background));
+    }
+  }
+</style>

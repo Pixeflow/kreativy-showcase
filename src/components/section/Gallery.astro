@@ -1,0 +1,108 @@
+---
+import type { ComponentProps } from "astro/types";
+import Img from "@/components/media/Img.astro";
+import Section from "@/components/wrapper/Section.astro";
+import { getI18n } from "@/i18n/index.ts";
+
+type Props = Pick<ComponentProps<typeof Section>, "render" | "theme" | "id"> & {
+  /** Images in the row, with their alt text. */
+  images: { image: ImageMetadata; alt?: string }[];
+};
+
+const { t } = getI18n(Astro.currentLocale);
+const { render = true, theme = "light", images, ...rest } = Astro.props;
+---
+
+<Section
+  render={render && images.length > 0}
+  theme={theme}
+  paddingTop="none"
+  paddingBottom="none"
+  containerClass="width-full max-width-full"
+  aria-label={t("Gallery")}
+  {...rest}
+>
+  <div class="gallery_wrap" tabindex="0" role="group" aria-label={t("Photos")}>
+    <div class="gallery_list">
+      {images.map(({ image, alt }, index) => (
+        <div class="gallery_item">
+          <Img
+            src={image}
+            alt={alt}
+            variant="constrained"
+            sizes="(width >= 48rem) 43vw, 79vw"
+            loading={index < 2 ? "eager" : "lazy"}
+            fetchPriority={index === 0 ? "high" : "auto"}
+            fill
+          />
+        </div>
+      ))}
+    </div>
+  </div>
+</Section>
+
+<script>
+  import { gsap, MOTION } from "@/utils/motion.ts";
+
+  for (const wrap of document.querySelectorAll<HTMLElement>(".gallery_wrap")) {
+    const list = wrap.querySelector<HTMLElement>(".gallery_list");
+    if (!list) continue;
+
+    gsap.matchMedia().add(MOTION, () => {
+      wrap.classList.add("moving");
+      /* Scrolling the page moves the row, so it needs no focus of its own. */
+      wrap.removeAttribute("tabindex");
+      gsap.to(list, {
+        x: () => wrap.offsetWidth - list.scrollWidth,
+        ease: "none",
+        scrollTrigger: {
+          trigger: wrap,
+          start: "top bottom",
+          end: "bottom top",
+          scrub: 0.6,
+          invalidateOnRefresh: true,
+        },
+      });
+      return () => {
+        wrap.classList.remove("moving");
+        wrap.setAttribute("tabindex", "0");
+      };
+    });
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    .gallery_wrap {
+      width: 100%;
+      overflow-x: auto;
+
+      &.moving {
+        overflow: clip;
+      }
+      &:focus-visible {
+        outline: var(--focus-width) solid var(--text);
+        outline-offset: var(--focus-offset-inner);
+      }
+    }
+
+    .gallery_list {
+      --_gap: 1.5rem;
+      display: flex;
+      gap: var(--_gap);
+      width: max-content;
+    }
+
+    .gallery_item {
+      position: relative;
+      width: 78.4vw;
+      aspect-ratio: 618 / 725;
+      background-color: var(--background-2);
+      overflow: clip;
+
+      @media (width >= 48rem) {
+        width: 42.9vw;
+      }
+    }
+  }
+</style>
